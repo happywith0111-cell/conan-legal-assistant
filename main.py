@@ -14,7 +14,7 @@ except Exception:
     DND_FILES = None
     _DND_AVAILABLE = False
 
-APP_VERSION = "2.2.2"
+APP_VERSION = "2.3.0"
 BASE=Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
 # Installed builds keep user records outside the replaceable application directory.
 if getattr(sys, "frozen", False):
@@ -176,7 +176,8 @@ class App(_TkBase):
             self.destroy(); return
         self.deiconify()
         self.configure(bg="#f3f5f8")
-        self.setup_style(); self.build(); self.refresh_all()
+        self.setup_style(); self.build(); self.refresh_all(); self.build_floating_bubble()
+        self.protocol("WM_DELETE_WINDOW", self.hide_to_bubble)
         self.last_activity=time.time()
         for ev in ("<Key>","<Button>"):
             self.bind_all(ev,self.touch_session,add="+")
@@ -828,7 +829,11 @@ class App(_TkBase):
         ttk.Button(top,text="파일 첨부",command=self.chat_attach_files).pack(side="right",padx=4)
         ttk.Button(top,text="대화 내역 새로고침",command=self.chat_load).pack(side="right",padx=4)
         ttk.Label(f,text="Enter 전송 · Shift+Enter 줄바꿈 · 이미지/파일 붙여넣기 및 드래그 앤 드롭 지원",foreground="#475467").pack(anchor="w")
-        self.chat_view=tk.Text(f,wrap="word",font=("Malgun Gothic",10),state="disabled",height=25, padx=12,pady=10)
+        self.chat_view=tk.Text(f,wrap="word",font=("Malgun Gothic",10),state="disabled",height=25, padx=16,pady=14,bd=0,relief="flat",bg="#f7f9fc",fg="#17243a",insertbackground="#17243a")
+        self.chat_view.tag_configure("user_label",foreground="#1d4ed8",font=("Malgun Gothic",9,"bold"),justify="right",rmargin=18,spacing1=12,spacing3=3)
+        self.chat_view.tag_configure("user_bubble",foreground="#12345b",background="#dbeafe",font=("Malgun Gothic",10),justify="right",lmargin1=150,lmargin2=150,rmargin=18,spacing1=2,spacing3=14)
+        self.chat_view.tag_configure("assistant_label",foreground="#17345d",font=("Malgun Gothic",9,"bold"),justify="left",lmargin1=18,spacing1=12,spacing3=3)
+        self.chat_view.tag_configure("assistant_bubble",foreground="#263449",background="#ffffff",font=("Malgun Gothic",10),justify="left",lmargin1=18,lmargin2=18,rmargin=150,spacing1=2,spacing3=14)
         self.chat_view.pack(fill="both",expand=True,pady=8)
         entryrow=ttk.Frame(f);entryrow.pack(fill="x")
         self.chat_input=tk.Text(entryrow,height=4,wrap="word",font=("Malgun Gothic",10),undo=True)
@@ -906,11 +911,91 @@ class App(_TkBase):
         return "break"
 
     def chat_append(self, role, content):
+        """Render sender-specific chat bubbles with clear alignment and color."""
+        if not hasattr(self, "chat_view"):
+            return
         self.chat_view.configure(state="normal")
-        who="나" if role=="user" else "코난"
-        self.chat_view.insert("end",f"{who}\n{content.strip()}\n\n")
+        is_user = role == "user"
+        label = "나  ·  사용자" if is_user else "코난  ·  AI 법률 비서"
+        stamp = datetime.now().strftime("%H:%M")
+        label_tag = "user_label" if is_user else "assistant_label"
+        bubble_tag = "user_bubble" if is_user else "assistant_bubble"
+        self.chat_view.insert("end", label + "  " + stamp + "\n", label_tag)
+        self.chat_view.insert("end", content.strip() + "\n", bubble_tag)
         self.chat_view.configure(state="disabled")
         self.chat_view.see("end")
+
+    def build_floating_bubble(self):
+        """Create a small always-on-top launcher; closing the main window hides it."""
+        if getattr(self, "_bubble", None) and self._bubble.winfo_exists():
+            return
+        bubble = tk.Toplevel(self)
+        self._bubble = bubble
+        bubble.overrideredirect(True)
+        bubble.attributes("-topmost", True)
+        bubble.configure(bg="#174ea6")
+        bubble.geometry("62x62+40+220")
+        shell = tk.Frame(bubble, bg="#174ea6", bd=0, highlightthickness=2, highlightbackground="#ffffff")
+        shell.pack(fill="both", expand=True)
+        btn = tk.Button(shell, text="코", command=self.show_from_bubble,
+                        bg="#174ea6", fg="#ffffff", activebackground="#245fbd",
+                        activeforeground="#ffffff", font=("Malgun Gothic", 19, "bold"),
+                        bd=0, relief="flat", cursor="hand2")
+        btn.pack(fill="both", expand=True)
+        for widget in (bubble, shell, btn):
+            widget.bind("<ButtonPress-1>", self.bubble_drag_start)
+            widget.bind("<B1-Motion>", self.bubble_drag_move)
+            widget.bind("<Double-Button-1>", lambda e: self.show_from_bubble())
+            widget.bind("<Button-3>", self.show_bubble_menu)
+        self._bubble_drag = {"x": 0, "y": 0}
+        self._bubble_menu = tk.Menu(bubble, tearoff=0)
+        self._bubble_menu.add_command(label="코난 메인 화면 열기", command=self.show_from_bubble)
+        self._bubble_menu.add_command(label="AI 대화 열기", command=self.open_chat_from_bubble)
+        self._bubble_menu.add_separator()
+        self._bubble_menu.add_command(label="버블 숨기기", command=self.hide_bubble)
+        self._bubble_menu.add_command(label="프로그램 종료", command=self.quit_from_bubble)
+
+    def bubble_drag_start(self, event):
+        self._bubble_drag["x"] = event.x_root - self._bubble.winfo_x()
+        self._bubble_drag["y"] = event.y_root - self._bubble.winfo_y()
+
+    def bubble_drag_move(self, event):
+        x = max(0, event.x_root - self._bubble_drag["x"])
+        y = max(0, event.y_root - self._bubble_drag["y"])
+        self._bubble.geometry(f"+{x}+{y}")
+
+    def show_bubble_menu(self, event):
+        try:
+            self._bubble_menu.tk_popup(event.x_root, event.y_root)
+        finally:
+            self._bubble_menu.grab_release()
+
+    def hide_to_bubble(self):
+        self.withdraw()
+        if getattr(self, "_bubble", None) and self._bubble.winfo_exists():
+            self._bubble.deiconify()
+            self._bubble.lift()
+
+    def show_from_bubble(self):
+        self.deiconify()
+        self.lift()
+        self.focus_force()
+
+    def open_chat_from_bubble(self):
+        self.show_from_bubble()
+        self.nb.select(self.tabs["chat"])
+        self.chat_input.focus_set()
+
+    def hide_bubble(self):
+        if getattr(self, "_bubble", None) and self._bubble.winfo_exists():
+            self._bubble.withdraw()
+        self.deiconify()
+        self.lift()
+
+    def quit_from_bubble(self):
+        if getattr(self, "_bubble", None) and self._bubble.winfo_exists():
+            self._bubble.destroy()
+        self.destroy()
 
     def chat_load(self):
         if not hasattr(self,"chat_view"): return
