@@ -3,7 +3,7 @@ import zipfile, hashlib, json
 
 OWNER = "happywith0111-cell"
 REPO = "conan-legal-assistant"
-VERSION = "2.2.2"
+VERSION = "2.3.0"
 APP = Path("dist") / "법률친구 코난"
 OUT = Path("release")
 OUT.mkdir(exist_ok=True)
