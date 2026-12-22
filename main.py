@@ -415,11 +415,62 @@ class App(_TkBase):
         for k,l in [("all","전체 사건"),("civil","민사 사건"),("criminal","형사 포함"),("due","오늘·기한 경과"),("money","미회수 잔액")]:
             box=ttk.LabelFrame(self.stats,text=l,padding=12);box.pack(side="left",fill="both",expand=True,padx=4)
             v=ttk.Label(box,text="0",font=("Malgun Gothic",17,"bold"));v.pack();self.stat[k]=v
-        ttk.Label(f,text="다가오는 일정",font=("Malgun Gothic",12,"bold")).pack(anchor="w",pady=(18,6))
+        bar=ttk.Frame(f);bar.pack(fill="x",pady=(14,5))
+        ttk.Label(bar,text="코난 업무리스트",font=("Malgun Gothic",12,"bold")).pack(side="left")
+        ttk.Button(bar,text="코난이 업무 정리",command=self.ai_organize_tasks).pack(side="right")
+        self.task_tree=ttk.Treeview(f,columns=("id","priority","due","case","title"),show="headings",height=7)
+        for col,head,width in [("id","ID",45),("priority","우선순위",80),("due","기한",100),("case","사건",180),("title","할 일",430)]:
+            self.task_tree.heading(col,text=head);self.task_tree.column(col,width=width)
+        self.task_tree.pack(fill="x")
+        ttk.Label(f,text="코난이 사건·일정·미완료 체크리스트를 분석해 중복 없는 업무 후보를 정리합니다.").pack(anchor="w",pady=4)
+        ttk.Label(f,text="다가오는 일정",font=("Malgun Gothic",12,"bold")).pack(anchor="w",pady=(12,6))
         self.due_tree=self.tree(f,("id","date","time","case","stage","title","reminder"),("ID","날짜","시간","사건","단계","일정","알림"),[45,110,70,210,100,350,90])
         self.due_tree.pack(fill="both",expand=True)
         ttk.Button(f,text="선택 일정 확인",command=self.open_selected_event).pack(anchor="e",pady=6)
 
+    def refresh_tasks(self):
+        if not hasattr(self,"task_tree"):return
+        for item in self.task_tree.get_children():self.task_tree.delete(item)
+        with db() as c:
+            rows=c.execute("SELECT t.id,t.priority,COALESCE(t.due_date,'미정'),COALESCE(c.title,'공통 업무'),t.title FROM work_tasks t LEFT JOIN cases c ON c.id=t.case_id WHERE t.status!='완료' ORDER BY t.id DESC LIMIT 100").fetchall()
+        for r in rows:self.task_tree.insert("","end",values=tuple(r))
+
+    def ai_organize_tasks(self):
+        if not self.get_api_key():
+            messagebox.showwarning("API 키 없음","AI/API 설정에서 API 키를 등록하세요.");return
+        with db() as c:
+            cases=c.execute("SELECT id,title,track,debtor,next_deadline,civil_status,criminal_status,enforcement_status,notes FROM cases ORDER BY id DESC LIMIT 60").fetchall()
+            events=c.execute("SELECT e.event_date,e.title,c.title AS case_title FROM events e JOIN cases c ON c.id=e.case_id WHERE e.event_date>=date('now','localtime') LIMIT 60").fetchall()
+            flows=c.execute("SELECT c.title AS case_title,w.stage_key,w.item_key FROM workflow_items w JOIN cases c ON c.id=w.case_id WHERE w.checked=0 LIMIT 100").fetchall()
+            existing=c.execute("SELECT title FROM work_tasks WHERE status!='완료'").fetchall()
+        packet={"cases":[dict(x) for x in cases],"events":[dict(x) for x in events],"unchecked_steps":[dict(x) for x in flows],"existing":[x[0] for x in existing]}
+        prompt="법률사무 운영 비서로서 아래 DB에서 중복 없는 다음 업무 최대 15개를 뽑아 JSON만 출력해. 스키마 {tasks:[{case_id:정수 또는 null,title:문자열,priority:긴급/높음/보통/낮음,due_date:YYYY-MM-DD 또는 빈 문자열}]}. 모르는 기한은 비워. case_id는 DB에 있는 값만. DB="+json.dumps(packet,ensure_ascii=False,default=str)
+        self.ai_status.set("코난이 업무를 정리하고 있습니다...")
+        def work():
+            try:
+                raw=self.call_openai(prompt).strip()
+                if raw.startswith("```"):raw=raw.split("\n",1)[1].rsplit("```",1)[0].strip()
+                data=json.loads(raw);added=0
+                with db() as c:
+                    for item in data.get("tasks",[])[:15]:
+                        title=str(item.get("title","")).strip()[:180]
+                        if not title:continue
+                        cid=item.get("case_id")
+                        if cid is not None and not c.execute("SELECT 1 FROM cases WHERE id=?",(cid,)).fetchone():cid=None
+                        priority=item.get("priority","보통")
+                        if priority not in ("긴급","높음","보통","낮음"):priority="보통"
+                        due=str(item.get("due_date","")).strip() or None
+                        try:
+                            if due:datetime.strptime(due,"%Y-%m-%d")
+                        except ValueError:due=None
+                        duplicate=c.execute("SELECT 1 FROM work_tasks WHERE status!='완료' AND lower(title)=lower(?)",(title,)).fetchone()
+                        if duplicate:continue
+                        c.execute("INSERT INTO work_tasks(case_id,title,priority,due_date) VALUES(?,?,?,?)",(cid,title,priority,due));added+=1
+                self.after(0,lambda:(self.refresh_tasks(),self.ai_status.set("업무 정리 완료"),messagebox.showinfo("코난 업무 정리","새 업무 "+str(added)+"건을 등록했습니다.")))
+            except Exception as e:
+                msg=str(e)[:1000]
+                self.after(0,lambda:messagebox.showerror("업무 정리 오류",msg))
+        threading.Thread(target=work,daemon=True).start()
     def build_cases(self):
         f=self.tabs["cases"]
         ttk.Label(f,text="사건 등록 및 관리",font=("Malgun Gothic",14,"bold")).pack(anchor="w",pady=(0,8))
@@ -1543,6 +1594,7 @@ class App(_TkBase):
         for r in rows:self.case_tree.insert("","end",values=tuple(r))
         for r in ev:self.due_tree.insert("","end",values=tuple(r))
         if self.case_id:self.refresh_evidence();self.refresh_events()
+        self.refresh_tasks()
 
     def backup(self):
         p=filedialog.asksaveasfilename(defaultextension=".zip",initialfile="AC_LEGAL_BACKUP.zip",filetypes=[("ZIP","*.zip")])
