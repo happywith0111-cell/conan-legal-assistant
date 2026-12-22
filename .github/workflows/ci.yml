@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [ui-modernization-v2.3.0]
+    branches: [ui-refresh-v2.4.0]
 
 permissions:
   contents: read
@@ -26,3 +26,19 @@ jobs:
         run: python -m compileall -q .
       - name: Run unit tests
         run: python -m pytest -q
+      - name: Build Windows application bundle
+        shell: cmd
+        run: build_windows.bat
+      - name: Install Inno Setup
+        run: choco install innosetup --yes --no-progress
+      - name: Build Windows installer
+        shell: cmd
+        run: |
+          if not exist installer_output mkdir installer_output
+          "%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe" ConanSetup.iss
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: ConanLegalAssistant-v2.4.0-Windows-Installer
+          path: installer_output/ConanLegalAssistant_Setup_v2.4.0.exe
+          if-no-files-found: error
