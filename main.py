@@ -341,13 +341,42 @@ class App(_TkBase):
         ttk.Button(actions,text="백업",command=self.backup).pack(side="right",padx=3)
         ttk.Button(actions,text="데이터 폴더",command=lambda:open_path(DATA)).pack(side="right",padx=3)
         ttk.Button(actions,text="업데이트 확인",command=self.check_for_updates).pack(side="right",padx=3)
+        # Five clear workspaces; each workspace contains related tools.
         self.nb=ttk.Notebook(self)
         self.nb.pack(fill="both",expand=True,padx=16,pady=(12,16))
         self.tabs={}
-        for key,label in [("dash","대시보드"),("cases","사건관리"),("judgment","판결문·문서 분석"),("evidence","증거·OCR"),("payments","채권·변제 원장"),("calendar","일정·알림"),("review","AI 검토자료"),("chat","코난과 대화"),("workflow","사건 진행 로드맵"),("calc","채권계산")]:
-            self.tabs[key]=ttk.Frame(self.nb,padding=14);self.nb.add(self.tabs[key],text=label)
+        self.group_notebooks={}
+        groups=[
+            ("home","업무 홈","핵심 현황과 오늘의 일정", [("dash","대시보드")]),
+            ("casework","사건 관리","사건 등록부터 형사·민사·집행 진행까지", [("cases","사건 등록·관리"),("workflow","사건 진행 로드맵"),("calendar","일정·알림")]),
+            ("documents","문서·증거","판결문 분석, 증거 보관 및 AI 검토", [("judgment","판결문·문서 분석"),("evidence","증거·OCR"),("review","AI 검토자료")]),
+            ("recovery","채권 회수","변제 내역과 회수금액·이자 계산", [("payments","채권·변제 원장"),("calc","채권계산")]),
+            ("assistant","코난 AI 비서","자료 첨부와 대화형 사건 검토", [("chat","코난과 대화")])
+        ]
+        for group_key, group_label, subtitle, items in groups:
+            page=ttk.Frame(self.nb,padding=10)
+            self.nb.add(page,text=group_label)
+            ttk.Label(page,text=subtitle,style="SubTitle.TLabel").pack(anchor="w",padx=5,pady=(0,8))
+            inner=ttk.Notebook(page)
+            inner.pack(fill="both",expand=True)
+            self.group_notebooks[group_key]=inner
+            for key,label in items:
+                frame=ttk.Frame(inner,padding=14)
+                inner.add(frame,text=label)
+                self.tabs[key]=frame
+        self.tab_groups={"dash":"home","cases":"casework","workflow":"casework","calendar":"casework",
+                         "judgment":"documents","evidence":"documents","review":"documents",
+                         "payments":"recovery","calc":"recovery","chat":"assistant"}
         self.build_dash();self.build_cases();self.build_judgment();self.build_evidence();self.build_payments();self.build_calendar();self.build_review();self.build_chat();self.build_workflow();self.build_calc()
 
+    def select_tab(self, key):
+        """Select a workspace and its nested tool tab by stable internal key."""
+        group=self.tab_groups.get(key)
+        if not group or key not in self.tabs:
+            return
+        page=self.group_notebooks[group].master
+        self.nb.select(page)
+        self.group_notebooks[group].select(self.tabs[key])
     def check_for_updates(self):
         from update_manager import check_and_stage_update
         check_and_stage_update(self, APP_VERSION, BASE, DATA)
@@ -458,7 +487,7 @@ class App(_TkBase):
         if hasattr(self,"pay_tree"): self.refresh_payments()
         if hasattr(self,"chat_view"): self.chat_load()
         if hasattr(self,"workflow_list"): self.workflow_refresh()
-        self.nb.select(self.tabs["cases"])
+        self.select_tab("cases")
 
     def require_case(self):
         if not self.case_id:messagebox.showwarning("사건 선택","먼저 사건관리에서 사건을 선택하세요.");return False
@@ -775,7 +804,7 @@ class App(_TkBase):
         messagebox.showinfo("오늘 일정",msg)
 
     def open_selected_event(self):
-        self.nb.select(self.tabs["calendar"])
+        self.select_tab("calendar")
 
     def reminder_tick(self):
         try:
@@ -983,7 +1012,7 @@ class App(_TkBase):
 
     def open_chat_from_bubble(self):
         self.show_from_bubble()
-        self.nb.select(self.tabs["chat"])
+        self.select_tab("chat")
         self.chat_input.focus_set()
 
     def hide_bubble(self):
@@ -1095,7 +1124,7 @@ class App(_TkBase):
         ttk.Label(f,textvariable=self.workflow_hint,foreground="#475467",wraplength=1050).pack(anchor="w",pady=8)
         row=ttk.Frame(f);row.pack(fill="x")
         ttk.Button(row,text="현재 단계 AI 누락 점검",command=self.workflow_ai_review).pack(side="left")
-        ttk.Button(row,text="사건 자료 열기",command=lambda:self.nb.select(self.tabs["evidence"])).pack(side="right")
+        ttk.Button(row,text="사건 자료 열기",command=lambda:self.select_tab("evidence")).pack(side="right")
         self.workflow_refresh()
 
     def workflow_refresh(self):
