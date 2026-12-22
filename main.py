@@ -448,7 +448,7 @@ class App(_TkBase):
         self.ai_status.set("코난이 업무를 정리하고 있습니다...")
         def work():
             try:
-                raw=self.call_openai(prompt,max_output_tokens=2800).strip()
+                raw=self.call_openai(prompt).strip()
                 if raw.startswith("```"):raw=raw.split("\n",1)[1].rsplit("```",1)[0].strip()
                 data=json.loads(raw);added=0
                 with db() as c:
@@ -631,7 +631,7 @@ class App(_TkBase):
         "사건자료="+json.dumps(packet,ensure_ascii=False,default=str)[:50000])
         def work():
             try:
-                raw=self.call_openai(prompt).strip()
+                raw=self.call_openai(prompt,max_output_tokens=2800).strip()
                 fence=chr(96)*3
                 if raw.startswith(fence):raw=raw.split("\n",1)[1].rsplit(fence,1)[0].strip()
                 data=json.loads(raw)
