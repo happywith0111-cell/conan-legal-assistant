@@ -448,7 +448,7 @@ class App(_TkBase):
         self.ai_status.set("코난이 업무를 정리하고 있습니다...")
         def work():
             try:
-                raw=self.call_openai(prompt).strip()
+                raw=self.call_openai(prompt,max_output_tokens=2800).strip()
                 if raw.startswith("```"):raw=raw.split("\n",1)[1].rsplit("```",1)[0].strip()
                 data=json.loads(raw);added=0
                 with db() as c:
@@ -604,7 +604,14 @@ class App(_TkBase):
 
     def pleading_load_case(self):
         packet=self.pleading_packet()
-        if packet:self.pleading_status.set(f"사건자료 불러옴 · 증거 {len(packet['evidence'])}건 · 입금 {len(packet['payments'])}건")
+        if not packet:return
+        with db() as c:
+            c.execute("CREATE TABLE IF NOT EXISTS pleading_drafts(id INTEGER PRIMARY KEY AUTOINCREMENT,case_id INTEGER NOT NULL,claim_purpose TEXT,claim_cause TEXT,proof_methods TEXT,updated_at TEXT DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(case_id) REFERENCES cases(id) ON DELETE CASCADE)")
+            saved=c.execute("SELECT claim_purpose,claim_cause,proof_methods FROM pleading_drafts WHERE case_id=? ORDER BY id DESC LIMIT 1",(self.case_id,)).fetchone()
+        if saved:
+            for widget,key in ((self.pleading_purpose,"claim_purpose"),(self.pleading_cause,"claim_cause"),(self.pleading_proof,"proof_methods")):
+                widget.delete("1.0","end");widget.insert("1.0",saved[key] or "")
+        self.pleading_status.set(f"사건자료 불러옴 · 증거 {len(packet['evidence'])}건 · 입금 {len(packet['payments'])}건"+(" · 저장 초안 복원" if saved else ""))
 
     def pleading_generate(self):
         if not self.get_api_key():
@@ -1567,14 +1574,14 @@ class App(_TkBase):
             return keyring.get_password("AC_LEGAL_MANAGER","OPENAI_API_KEY") or ""
         except Exception:return ""
 
-    def call_openai(self,prompt):
+    def call_openai(self,prompt,max_output_tokens=1400):
         from openai import OpenAI
         client=OpenAI(api_key=self.get_api_key(),timeout=120,max_retries=1)
         response=client.responses.create(
             model=self.get_model(),
             reasoning={"effort":"low"},
             text={"verbosity":"low"},
-            max_output_tokens=1400,
+            max_output_tokens=max_output_tokens,
             instructions=("당신은 대한민국 민사·형사 절차 및 채권회수 업무를 보조하는 법률 리서치 어시스턴트다. "
             "변호사나 법률대리인인 것처럼 행동하지 말고, 결론을 단정하지 말라. "
             "제공된 사실·당사자 주장·추론·미확인 사항을 엄격히 구분하라. "
