@@ -626,7 +626,12 @@ class App(_TkBase):
                 widget.delete("1.0","end");widget.insert("1.0",saved[key] or "")
             for key,widget in self.pleading_party.items():
                 widget.delete(0,"end");widget.insert(0,saved[key] or "")
-        self.pleading_status.set(f"사건자료 불러옴 · 증거 {len(packet['evidence'])}건 · 입금 {len(packet['payments'])}건"+(" · 저장 초안 복원" if saved else ""))
+        else:
+            self.pleading_party["plaintiff_name"].delete(0,"end");self.pleading_party["plaintiff_name"].insert(0,str(packet["case"].get("creditor") or ""))
+            self.pleading_party["defendant_name"].delete(0,"end");self.pleading_party["defendant_name"].insert(0,str(packet["case"].get("debtor") or ""))
+            self.pleading_party["plaintiff_address"].delete(0,"end")
+            self.pleading_party["defendant_address"].delete(0,"end")
+        self.pleading_status.set(f"사건자료 불러옴 · 증거 {len(packet['evidence'])}건 · 입금 {len(packet['payments'])}건"+(" · 저장 초안 복원" if saved else " · 당사자명 자동 입력"))
 
     def pleading_generate(self):
         if not self.get_api_key():
@@ -753,10 +758,10 @@ class App(_TkBase):
                     stored=Path(item["stored_path"])
                     if stored.is_file():
                         z.write(stored,arcname=f"증거자료/갑 제{i}호증_{safe_name(item['filename'])}")
-                readme=("법률친구 코난 소장 제출자료 묶음\\n"
-                        "이 파일은 제출 전 검토용입니다. Word 소장에는 증거 목록만 기재되어 있고, 원본 증거 파일은 ZIP의 증거자료 폴더에 별도 보관되어 있습니다.\\n"
-                        "전자소송포털의 증거 제출 단계에서 각 파일을 문서 종류·증거번호에 맞게 직접 첨부하고, 파일 열림·페이지 순서·개인정보 마스킹을 확인하세요.\\n"
-                        "갑 제n호증 표시는 자동 부여한 초안 번호이며, 실제 제출 순서에 맞춰 조정해야 합니다.\\n"
+                readme=("법률친구 코난 소장 제출자료 묶음\n"
+                        "이 파일은 제출 전 검토용입니다. Word 소장에는 증거 목록만 기재되어 있고, 원본 증거 파일은 ZIP의 증거자료 폴더에 별도 보관되어 있습니다.\n"
+                        "전자소송포털의 증거 제출 단계에서 각 파일을 문서 종류·증거번호에 맞게 직접 첨부하고, 파일 열림·페이지 순서·개인정보 마스킹을 확인하세요.\n"
+                        "갑 제n호증 표시는 자동 부여한 초안 번호이며, 실제 제출 순서에 맞춰 조정해야 합니다.\n"
                         +("경로를 찾지 못한 증거가 있습니다: "+", ".join(x["filename"] for x in missing) if missing else "등록 증거 파일 경로 확인 완료."))
                 z.writestr("README_제출전확인.txt",readme)
             try:temp.unlink()
@@ -796,10 +801,13 @@ class App(_TkBase):
             doc.add_heading("사건 및 당사자",level=1)
             doc.add_paragraph("사건명: "+str(case["title"] or "[확인 필요]"))
             doc.add_paragraph("관할법원: "+str(case["civil_court"] or "[관할법원 확인 필요]"))
-            doc.add_paragraph("원고(채권자/피해자): "+str(case["creditor"] or "[원고 성명·명칭 확인 필요]"))
-            doc.add_paragraph("원고 주소: [주소 입력 필요]")
-            doc.add_paragraph("피고(채무자/상대방): "+str(case["debtor"] or "[피고 성명·명칭 확인 필요]"))
-            doc.add_paragraph("피고 주소: [주소 입력 필요]")
+            parties={k:w.get().strip() for k,w in self.pleading_party.items()}
+            if not parties["plaintiff_name"]:parties["plaintiff_name"]=str(case["creditor"] or "")
+            if not parties["defendant_name"]:parties["defendant_name"]=str(case["debtor"] or "")
+            doc.add_paragraph("원고: "+(parties["plaintiff_name"] or "[원고 성명·명칭 확인 필요]"))
+            doc.add_paragraph("원고 주소: "+(parties["plaintiff_address"] or "[원고 주소 입력 필요]"))
+            doc.add_paragraph("피고: "+(parties["defendant_name"] or "[피고 성명·명칭 확인 필요]"))
+            doc.add_paragraph("피고 주소: "+(parties["defendant_address"] or "[피고 주소 입력 필요]"))
             if case["civil_no"]:doc.add_paragraph("기존 민사 사건번호: "+str(case["civil_no"]))
             doc.add_heading("청구취지",level=1)
             for line in purpose.splitlines():doc.add_paragraph(line)
@@ -817,7 +825,7 @@ class App(_TkBase):
             doc.add_paragraph("위와 같이 청구합니다.")
             doc.add_paragraph(date.today().strftime("%Y년 %m월 %d일"))
             doc.add_paragraph("")
-            doc.add_paragraph("원고: "+str(case["creditor"] or "[원고 성명·명칭]")+"  (서명 또는 날인)")
+            doc.add_paragraph("원고: "+(parties["plaintiff_name"] or "[원고 성명·명칭]")+"  (서명 또는 날인)")
             doc.add_paragraph("")
             doc.add_paragraph(str(case["civil_court"] or "[관할법원 확인 필요]")+" 귀중")
             doc.save(path)
