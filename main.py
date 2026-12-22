@@ -316,9 +316,15 @@ class App(_TkBase):
         try:
             import tkinter.font as tkfont
             families=set(tkfont.families(self))
-            self.ui_font="Pretendard" if "Pretendard" in families else "Malgun Gothic"
+            preferred=("Pretendard","SUIT","Noto Sans KR","맑은 고딕","Malgun Gothic")
+            self.ui_font=next((name for name in preferred if name in families),"Malgun Gothic")
         except Exception:
             self.ui_font="Malgun Gothic"
+        try:
+            import tkinter.font as tkfont
+            for name in ("TkDefaultFont","TkTextFont","TkMenuFont"): tkfont.nametofont(name).configure(family=self.ui_font,size=10)
+            tkfont.nametofont("TkHeadingFont").configure(family=self.ui_font,size=11,weight="bold")
+        except Exception: pass
         self.configure(bg="#f4f2ed")
         s.configure("TFrame",background="#f4f2ed")
         s.configure("TLabel",background="#f4f2ed",foreground="#202b3c",font=(self.ui_font,10))
@@ -366,7 +372,8 @@ class App(_TkBase):
             ("assistant","코난 AI 비서","자료 첨부와 대화형 사건 검토", [("chat","코난과 대화")])
         ]
         for key,label,subtitle,items in groups:
-            btn=tk.Button(sidebar,text="◈   "+label,anchor="w",padx=12,pady=12,bd=0,relief="flat",bg="#1b2b46",fg="#e8e3d8",activebackground="#34435c",activeforeground="#fffdf8",font=(self.ui_font,10,"bold"),command=lambda k=key:self.select_workspace(k))
+            icons={"home":"⌂","casework":"▣","documents":"▤","recovery":"₩","assistant":"✦"}
+            btn=tk.Button(sidebar,text=icons.get(key,"•")+"   "+label,anchor="w",padx=14,pady=13,bd=0,relief="flat",bg="#1b2b46",fg="#e8e3d8",activebackground="#34435c",activeforeground="#fffdf8",font=(self.ui_font,11,"bold"),command=lambda k=key:self.select_workspace(k))
             btn.pack(fill="x",pady=3);self.workspace_buttons[key]=btn
         content=tk.Frame(shell,bg="#f4f2ed",padx=18,pady=16);content.pack(side="left",fill="both",expand=True)
         self.nb=ttk.Notebook(content,style="Hidden.TNotebook");self.nb.pack(fill="both",expand=True)
@@ -588,7 +595,7 @@ class App(_TkBase):
             ent=ttk.Entry(party,width=48);ent.grid(row=r,column=c+1,sticky="ew",padx=4,pady=3);self.pleading_party[key]=ent
         party.columnconfigure(1,weight=1);party.columnconfigure(3,weight=1)
         ttk.Label(f,text="청구취지",font=("Malgun Gothic",11,"bold")).pack(anchor="w",pady=(8,2))
-        self.pleading_purpose=tk.Text(f,height=6,wrap="word",font=("Malgun Gothic",10),undo=True)
+        self.pleading_purpose=tk.Text(f,height=6,wrap="word",font=(self.ui_font,11),undo=True)
         self.pleading_purpose.pack(fill="x")
         pbar=ttk.Frame(f);pbar.pack(fill="x",pady=3)
         ttk.Button(pbar,text="청구취지 복사",command=lambda:self.pleading_copy(self.pleading_purpose)).pack(side="left")
@@ -1397,11 +1404,11 @@ return {ok:actual===v,length:(actual||"").length};"""
         ttk.Button(top,text="대화 내역 새로고침",command=self.chat_load).pack(side="right",padx=4)
         ttk.Button(top,text="첨부자료로 사건 자동등록",command=self.chat_register_case_from_files).pack(side="right",padx=4)
         ttk.Label(f,text="Enter 전송 · Shift+Enter 줄바꿈 · 이미지/파일 붙여넣기 및 드래그 앤 드롭 지원",foreground="#475467").pack(anchor="w")
-        self.chat_view=tk.Text(f,wrap="word",font=("Malgun Gothic",10),state="disabled",height=25, padx=16,pady=14,bd=0,relief="flat",bg="#f7f9fc",fg="#17243a",insertbackground="#17243a")
+        self.chat_view=tk.Text(f,wrap="word",font=(self.ui_font,11),state="disabled",height=25, padx=16,pady=14,bd=0,relief="flat",bg="#f7f9fc",fg="#17243a",insertbackground="#17243a")
         self.chat_view.tag_configure("user_label",foreground="#1d4ed8",font=("Malgun Gothic",9,"bold"),justify="right",rmargin=18,spacing1=12,spacing3=3)
-        self.chat_view.tag_configure("user_bubble",foreground="#12345b",background="#dbeafe",font=("Malgun Gothic",10),justify="right",lmargin1=150,lmargin2=150,rmargin=18,spacing1=2,spacing3=14)
+        self.chat_view.tag_configure("user_bubble",foreground="#12345b",background="#dbeafe",font=(self.ui_font,11),justify="right",lmargin1=150,lmargin2=150,rmargin=18,spacing1=2,spacing3=14)
         self.chat_view.tag_configure("assistant_label",foreground="#17345d",font=("Malgun Gothic",9,"bold"),justify="left",lmargin1=18,spacing1=12,spacing3=3)
-        self.chat_view.tag_configure("assistant_bubble",foreground="#263449",background="#ffffff",font=("Malgun Gothic",10),justify="left",lmargin1=18,lmargin2=18,rmargin=150,spacing1=2,spacing3=14)
+        self.chat_view.tag_configure("assistant_bubble",foreground="#263449",background="#ffffff",font=(self.ui_font,11),justify="left",lmargin1=18,lmargin2=18,rmargin=150,spacing1=2,spacing3=14)
         # Dedicated scroll container: keep the message history scrollable without
         # stealing wheel events from the input box or the rest of the workspace.
         chat_body=tk.Frame(f,bg="#f4f2ed")
@@ -1541,36 +1548,31 @@ return {ok:actual===v,length:(actual||"").length};"""
         self.chat_view.see("end")
 
     def build_floating_bubble(self):
-        """Create a small always-on-top launcher; closing the main window hides it."""
-        if getattr(self, "_bubble", None) and self._bubble.winfo_exists():
-            return
-        bubble = tk.Toplevel(self)
-        self._bubble = bubble
-        bubble.overrideredirect(True)
-        bubble.attributes("-topmost", True)
-        bubble.configure(bg="#f4f2ed")
-        bubble.geometry("76x76+40+220")
-        # Circular floating launcher with the full brand name.
-        shell = tk.Canvas(bubble, width=76, height=76, bg="#f4f2ed",
-                          bd=0, highlightthickness=0, cursor="hand2")
-        shell.pack(fill="both", expand=True)
-        shell.create_oval(5, 5, 71, 71, fill="#14233d", outline="#c9ad70", width=2)
-        shell.create_text(38, 38, text="코난", fill="#fffdf8",
-                          font=("Malgun Gothic", 15, "bold"))
-        for widget in (bubble, shell):
-            widget.bind("<ButtonPress-1>", self.bubble_drag_start)
-            widget.bind("<B1-Motion>", self.bubble_drag_move)
-            widget.bind("<ButtonRelease-1>", self.minimize_from_bubble)
-            widget.bind("<Double-Button-1>", lambda e: self.show_from_bubble())
-            widget.bind("<Button-3>", self.show_bubble_menu)
-        self._bubble_drag = {"x": 0, "y": 0}
-        self._bubble_menu = tk.Menu(bubble, tearoff=0)
-        self._bubble_menu.add_command(label="코난 메인 화면 열기", command=self.show_from_bubble)
-        self._bubble_menu.add_command(label="AI 대화 열기", command=self.open_chat_from_bubble)
+        """Friendly branded Conan AI floating launcher."""
+        if getattr(self, "_bubble", None) and self._bubble.winfo_exists(): return
+        bubble=tk.Toplevel(self); self._bubble=bubble
+        bubble.overrideredirect(True); bubble.attributes("-topmost",True)
+        bubble.configure(bg="#101b31"); bubble.geometry("118x66+34+220")
+        shell=tk.Canvas(bubble,width=118,height=66,bg="#101b31",bd=0,highlightthickness=0,cursor="hand2")
+        shell.pack(fill="both",expand=True)
+        shell.create_oval(3,3,65,63,fill="#3267d6",outline="#8eb5ff",width=2)
+        shell.create_oval(10,10,58,56,fill="#244fb0",outline="#d7e5ff",width=1)
+        shell.create_text(34,32,text="✦",fill="#ffffff",font=(self.ui_font,25,"bold"))
+        shell.create_text(86,25,text="코난",fill="#fffdf8",font=(self.ui_font,13,"bold"))
+        shell.create_text(86,43,text="AI 비서",fill="#a9c5ff",font=(self.ui_font,8,"bold"))
+        for widget in (bubble,shell):
+            widget.bind("<ButtonPress-1>",self.bubble_drag_start)
+            widget.bind("<B1-Motion>",self.bubble_drag_move)
+            widget.bind("<ButtonRelease-1>",self.minimize_from_bubble)
+            widget.bind("<Double-Button-1>",lambda e:self.show_from_bubble())
+            widget.bind("<Button-3>",self.show_bubble_menu)
+        self._bubble_drag={"x":0,"y":0}
+        self._bubble_menu=tk.Menu(bubble,tearoff=0,font=(self.ui_font,10))
+        self._bubble_menu.add_command(label="코난 AI 메인 화면 열기",command=self.show_from_bubble)
+        self._bubble_menu.add_command(label="AI 대화 열기",command=self.open_chat_from_bubble)
         self._bubble_menu.add_separator()
-        self._bubble_menu.add_command(label="버블 숨기기", command=self.hide_bubble)
-        self._bubble_menu.add_command(label="프로그램 종료", command=self.quit_from_bubble)
-
+        self._bubble_menu.add_command(label="버블 숨기기",command=self.hide_bubble)
+        self._bubble_menu.add_command(label="프로그램 종료",command=self.quit_from_bubble)
     def bubble_drag_start(self, event):
         self._bubble_drag["x"] = event.x_root - self._bubble.winfo_x()
         self._bubble_drag["y"] = event.y_root - self._bubble.winfo_y()
