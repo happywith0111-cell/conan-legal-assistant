@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [ui-modernization-v2.3.0]
+    branches: [ui-refresh-v2.4.0]
 
 permissions:
   contents: read
