@@ -876,7 +876,21 @@ class App(_TkBase):
         self.chat_view.tag_configure("user_bubble",foreground="#12345b",background="#dbeafe",font=("Malgun Gothic",10),justify="right",lmargin1=150,lmargin2=150,rmargin=18,spacing1=2,spacing3=14)
         self.chat_view.tag_configure("assistant_label",foreground="#17345d",font=("Malgun Gothic",9,"bold"),justify="left",lmargin1=18,spacing1=12,spacing3=3)
         self.chat_view.tag_configure("assistant_bubble",foreground="#263449",background="#ffffff",font=("Malgun Gothic",10),justify="left",lmargin1=18,lmargin2=18,rmargin=150,spacing1=2,spacing3=14)
-        self.chat_view.pack(fill="both",expand=True,pady=8)
+        # Dedicated scroll container: keep the message history scrollable without
+        # stealing wheel events from the input box or the rest of the workspace.
+        chat_body=tk.Frame(f,bg="#f4f2ed")
+        chat_body.pack(fill="both",expand=True,pady=8)
+        chat_scroll=ttk.Scrollbar(chat_body,orient="vertical",command=self.chat_view.yview)
+        chat_scroll.pack(side="right",fill="y")
+        self.chat_view.configure(yscrollcommand=chat_scroll.set)
+        self.chat_view.pack(side="left",fill="both",expand=True)
+        self.chat_view.bind("<MouseWheel>",self.chat_mousewheel)
+        self.chat_view.bind("<Button-4>",self.chat_mousewheel)
+        self.chat_view.bind("<Button-5>",self.chat_mousewheel)
+        self.chat_view.bind("<Prior>",lambda e:(self.chat_view.yview_scroll(-1,"pages"),"break")[1])
+        self.chat_view.bind("<Next>",lambda e:(self.chat_view.yview_scroll(1,"pages"),"break")[1])
+        self.chat_view.bind("<Home>",lambda e:(self.chat_view.yview_moveto(0),"break")[1])
+        self.chat_view.bind("<End>",lambda e:(self.chat_view.yview_moveto(1),"break")[1])
         entryrow=ttk.Frame(f);entryrow.pack(fill="x")
         self.chat_input=tk.Text(entryrow,height=4,wrap="word",font=("Malgun Gothic",10),undo=True)
         self.chat_input.pack(side="left",fill="x",expand=True,padx=(0,8))
@@ -898,6 +912,23 @@ class App(_TkBase):
             ttk.Label(f,text="드래그 앤 드롭을 사용하려면 tkinterdnd2가 설치되어야 합니다.",foreground="#9a3412").pack(anchor="w")
         ttk.Label(f,text="주의: AI 분석은 법률대리·변호사 의견을 대체하지 않습니다. 개인정보·민감정보는 필요한 범위로 익명화하세요.",foreground="#9a3412").pack(anchor="w",pady=(6,0))
         self.chat_load()
+
+    def chat_mousewheel(self,event):
+        """Smooth, predictable scrolling for the conversation history."""
+        try:
+            if getattr(event,"num",None)==4:
+                steps=-3
+            elif getattr(event,"num",None)==5:
+                steps=3
+            else:
+                delta=getattr(event,"delta",0)
+                steps=-1 if delta>0 else 1
+                if abs(delta)>=120:
+                    steps=int(-delta/120)*3
+            self.chat_view.yview_scroll(steps,"units")
+        except Exception:
+            pass
+        return "break"
 
     def chat_enter_send(self,event):
         # Shift+Enter는 Text 기본 줄바꿈을 유지하고, Enter만 전송한다.
