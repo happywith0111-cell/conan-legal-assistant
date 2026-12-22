@@ -41,4 +41,4 @@ jobs:
           if (!(Test-Path $iscc)) { throw "Inno Setup compiler not found: $iscc" }
           & $iscc "ConanSetup.iss"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if (!(Test-Path "installer_output/ConanLegalAssistant_Setup_v2.3.0.exe")) { throw "Installer output missing" }
+          if (!(Test-Path "installer_output/ConanLegalAssistant_Setup_v2.4.0.exe")) { throw "Installer output missing" }
