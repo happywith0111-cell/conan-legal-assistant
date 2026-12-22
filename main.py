@@ -322,9 +322,9 @@ class App(_TkBase):
                 tkfont.nametofont(name).configure(family=self.ui_font,size=10)
             tkfont.nametofont("TkHeadingFont").configure(family=self.ui_font,size=11,weight="bold")
         except Exception: self.ui_font="Malgun Gothic"
-        self.colors={"canvas":"#F5F7FB","surface":"#FFFFFF","sidebar":"#FFFFFF","ink":"#182230",
-                     "muted":"#738096","line":"#E5EAF1","blue":"#315EFb","blue_dark":"#2449C6",
-                     "blue_soft":"#EEF3FF","green":"#15966A","warning":"#B66A16"}
+        self.colors={"canvas":"#F6F7FB","surface":"#FFFFFF","sidebar":"#20243A","ink":"#202438",
+                     "muted":"#81879B","line":"#E8EAF2","blue":"#635BDB","blue_dark":"#5148C8",
+                     "blue_soft":"#F0EFFF","green":"#15966A","warning":"#B66A16"}
         c=self.colors
         self.configure(bg=c["canvas"])
         s.configure("TFrame",background=c["canvas"])
@@ -382,10 +382,9 @@ class App(_TkBase):
         ttk.Button(actions,text="데이터 폴더",command=lambda:open_path(DATA)).pack(side="right",padx=3)
         ttk.Button(actions,text="업데이트",command=self.check_for_updates).pack(side="right",padx=3)
         shell=tk.Frame(self,bg=c["canvas"]);shell.pack(fill="both",expand=True)
-        sidebar=tk.Frame(shell,bg="#FFFFFF",width=224,padx=14,pady=22,
-                         highlightthickness=1,highlightbackground=c["line"])
+        sidebar=tk.Frame(shell,bg="#20243A",width=238,padx=14,pady=22)
         sidebar.pack(side="left",fill="y");sidebar.pack_propagate(False)
-        tk.Label(sidebar,text="WORKSPACE",bg="#FFFFFF",fg="#98A2B3",
+        tk.Label(sidebar,text="CONAN WORKSPACE",bg="#20243A",fg="#9298B0",
                  font=(self.ui_font,8,"bold")).pack(anchor="w",padx=11,pady=(3,15))
         self.workspace_buttons={}
         groups=[
@@ -398,12 +397,12 @@ class App(_TkBase):
         icons={"home":"⌂","casework":"▣","documents":"▤","recovery":"₩","assistant":"✦"}
         for key,label,subtitle,items in groups:
             btn=tk.Button(sidebar,text=icons[key]+"   "+label,anchor="w",padx=14,pady=13,bd=0,
-                relief="flat",bg="#FFFFFF",fg="#526174",activebackground="#EEF3FF",
-                activeforeground=c["blue"],font=(self.ui_font,10,"bold"),
+                relief="flat",bg="#20243A",fg="#C8CBDA",activebackground="#39345F",
+                activeforeground="#FFFFFF",font=(self.ui_font,10,"bold"),
                 command=lambda k=key:self.select_workspace(k))
             btn.pack(fill="x",pady=3);self.workspace_buttons[key]=btn
-        foot=tk.Frame(sidebar,bg="#FFFFFF");foot.pack(side="bottom",fill="x",pady=10)
-        tk.Label(foot,text="CONAN AI  ·  LOCAL WORKSPACE",bg="#FFFFFF",fg="#A0A9B7",
+        foot=tk.Frame(sidebar,bg="#20243A");foot.pack(side="bottom",fill="x",pady=10)
+        tk.Label(foot,text="CONAN AI  ·  LEGAL DESK",bg="#20243A",fg="#9298B0",
                  font=(self.ui_font,7,"bold")).pack(anchor="w",padx=10)
         content=tk.Frame(shell,bg=c["canvas"],padx=22,pady=20)
         content.pack(side="left",fill="both",expand=True)
@@ -425,8 +424,8 @@ class App(_TkBase):
     def select_workspace(self,key):
         for k,btn in self.workspace_buttons.items():
             active=(k==key)
-            btn.configure(bg="#EEF3FF" if active else "#FFFFFF",
-                          fg="#315EFB" if active else "#526174")
+            btn.configure(bg="#39345F" if active else "#20243A",
+                          fg="#FFFFFF" if active else "#C8CBDA")
         groups={"home":"dash","casework":"cases","documents":"judgment","recovery":"payments","assistant":"chat"}
         self.nb.select(self.tabs[groups[key]].master.master)
         self.group_notebooks[key].select(self.tabs[groups[key]])
