@@ -1432,16 +1432,17 @@ return {ok:actual===v,length:(actual||"").length};"""
         self.chat_busy=False
         top=ttk.Frame(f);top.pack(fill="x",pady=(0,8))
         ttk.Label(top,text="코난 AI",font=(self.ui_font,19,"bold")).pack(side="left")
+        ttk.Label(top,text="● 온라인",foreground="#15966A").pack(side="left",padx=12)
         self.chat_case_label=tk.StringVar(value="사건 미선택 · 일반 법률 업무 질문 가능")
         ttk.Label(top,textvariable=self.chat_case_label,foreground="#738096").pack(side="left",padx=14)
         ttk.Button(top,text="파일 첨부",command=self.chat_attach_files).pack(side="right",padx=4)
         ttk.Button(top,text="대화 내역 새로고침",command=self.chat_load).pack(side="right",padx=4)
         ttk.Button(top,text="첨부자료로 사건 자동등록",command=self.chat_register_case_from_files).pack(side="right",padx=4)
-        ttk.Label(f,text="Enter 전송 · Shift+Enter 줄바꿈 · 이미지/파일 붙여넣기 및 드래그 앤 드롭 지원",foreground="#738096").pack(anchor="w")
-        self.chat_view=tk.Text(f,wrap="word",font=(self.ui_font,11),state="disabled",height=25, padx=20,pady=18,bd=0,relief="flat",bg="#FFFFFF",fg="#182230",insertbackground="#315EFB",highlightthickness=1,highlightbackground="#E5EAF1")
+        ttk.Label(f,text="자료를 첨부하고 질문하면 코난이 사건 맥락을 함께 검토합니다.  ·  Enter 전송 / Shift+Enter 줄바꿈",foreground="#81879B").pack(anchor="w",pady=(2,8))
+        self.chat_view=tk.Text(f,wrap="word",font=(self.ui_font,11),state="disabled",height=25, padx=20,pady=18,bd=0,relief="flat",bg="#FFFFFF",fg="#182230",insertbackground="#635BDB",highlightthickness=1,highlightbackground="#E5EAF1")
         self.chat_view.tag_configure("user_label",foreground="#1d4ed8",font=(self.ui_font,9,"bold"),justify="right",rmargin=18,spacing1=12,spacing3=3)
-        self.chat_view.tag_configure("user_bubble",foreground="#2149A6",background="#EAF1FF",font=(self.ui_font,11),justify="right",lmargin1=150,lmargin2=150,rmargin=18,spacing1=2,spacing3=14)
-        self.chat_view.tag_configure("assistant_label",foreground="#315EFB",font=(self.ui_font,9,"bold"),justify="left",lmargin1=18,spacing1=12,spacing3=3)
+        self.chat_view.tag_configure("user_bubble",foreground="#4E48A8",background="#F0EFFF",font=(self.ui_font,11),justify="right",lmargin1=150,lmargin2=150,rmargin=18,spacing1=2,spacing3=14)
+        self.chat_view.tag_configure("assistant_label",foreground="#635BDB",font=(self.ui_font,9,"bold"),justify="left",lmargin1=18,spacing1=12,spacing3=3)
         self.chat_view.tag_configure("assistant_bubble",foreground="#344054",background="#ffffff",font=(self.ui_font,11),justify="left",lmargin1=18,lmargin2=18,rmargin=150,spacing1=2,spacing3=14)
         # Dedicated scroll container: keep the message history scrollable without
         # stealing wheel events from the input box or the rest of the workspace.
