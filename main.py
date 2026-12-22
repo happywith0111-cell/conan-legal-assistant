@@ -796,7 +796,7 @@ return nodes.map((e,i)=>{
                 driver.switch_to.default_content()
                 if "claim_purpose" not in matches or "claim_cause" not in matches:
                     raise RuntimeError("청구취지와 청구원인 입력란을 모두 찾지 못했습니다. 전자소송의 소장 작성 단계로 이동했는지 확인하세요.")
-                preview="청구취지 → "+matches["claim_purpose"]["hint"]+"\\n청구원인 → "+matches["claim_cause"]["hint"]
+                preview="청구취지 → "+matches["claim_purpose"]["hint"]+"\n청구원인 → "+matches["claim_cause"]["hint"]
                 self.after(0,lambda:self._ecfs_confirm_fill(matches,preview,purpose,cause))
             except Exception as e:
                 msg=str(e)[:1500]
@@ -804,7 +804,7 @@ return nodes.map((e,i)=>{
         threading.Thread(target=work,daemon=True).start()
 
     def _ecfs_confirm_fill(self,matches,preview,purpose,cause):
-        if not messagebox.askyesno("입력란 확인","다음 입력란에 문안을 넣습니다.\\n\\n"+preview+"\\n\\n입력란이 맞는지 확인한 뒤 진행하세요."):
+        if not messagebox.askyesno("입력란 확인","다음 입력란에 문안을 넣습니다.\n\n"+preview+"\n\n입력란이 맞는지 확인한 뒤 진행하세요."):
             self.pleading_status.set("사용자가 입력을 취소했습니다.");return
         self.pleading_status.set("소장 문안을 입력하고 결과를 확인하고 있습니다...")
         def work():
