@@ -1081,10 +1081,9 @@ class App(_TkBase):
             from pypdf import PdfReader
             reader=PdfReader(path)
             pages=[page.extract_text() or "" for page in reader.pages]
-            text_content="\\n".join(pages).strip()
-            if text_content:
-                return text_content
-            # Scanned/image-only PDFs: render pages and OCR with installed Tesseract.
+            if all(page.strip() for page in pages):
+                return "\\n".join(pages)
+            # OCR only pages without a text layer; preserve mixed digital/scanned PDFs.
             try:
                 import fitz
                 from PIL import Image
@@ -1092,13 +1091,19 @@ class App(_TkBase):
                 chunks=[]
                 doc=fitz.open(path)
                 for page_no,page in enumerate(doc):
+                    existing=pages[page_no] if page_no < len(pages) else ""
+                    if existing.strip():
+                        chunks.append(f"[PDF {page_no+1}쪽]\\n"+existing)
+                        continue
                     pix=page.get_pixmap(matrix=fitz.Matrix(2,2),alpha=False)
                     image=Image.open(io.BytesIO(pix.tobytes("png")))
-                    chunks.append(f"[PDF {page_no+1}쪽]\\n"+pytesseract.image_to_string(image,lang="kor+eng",config="--psm 6"))
+                    scanned=pytesseract.image_to_string(image,lang="kor+eng",config="--psm 6")
+                    chunks.append(f"[PDF {page_no+1}쪽 · OCR]\\n"+scanned)
                 doc.close()
                 return "\\n".join(chunks)
             except Exception as e:
-                return "[스캔 PDF OCR 실패: "+str(e)[:500]+"]"
+                fallback="\\n".join(pages).strip()
+                return (fallback+"\\n" if fallback else "")+"[스캔 PDF OCR 실패: "+str(e)[:500]+"]"
         if ext in (".png",".jpg",".jpeg",".tif",".tiff",".bmp"):return ocr_image(path)
         if ext==".xlsx":
             from openpyxl import load_workbook
