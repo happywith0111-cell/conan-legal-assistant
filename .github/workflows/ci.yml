@@ -26,3 +26,6 @@ jobs:
         run: python -m compileall -q .
       - name: Run unit tests
         run: python -m pytest -q
+      - name: Build Windows application bundle
+        shell: cmd
+        run: build_windows.bat
