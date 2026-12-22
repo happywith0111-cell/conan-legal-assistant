@@ -38,3 +38,18 @@ def test_legacy_database_migration_preserves_case(monkeypatch, tmp_path):
     assert row[4] == "민사만"
     assert {"event_time", "reminder_minutes", "notified"} <= event_cols
     assert "sha256" in evidence_cols
+
+def test_workspace_groups_and_navigation_are_defined():
+    source = open(main.__file__, encoding="utf-8").read()
+    for label in ("업무 홈", "사건 관리", "문서·증거", "채권 회수", "코난 AI 비서"):
+        assert label in source
+    for key in ("dash", "cases", "workflow", "calendar", "judgment",
+                "evidence", "review", "payments", "calc", "chat"):
+        assert f'"{key}"' in source
+    assert "def select_tab(self, key):" in source
+
+
+def test_scanned_pdf_ocr_imports_tesseract_locally():
+    source = open(main.__file__, encoding="utf-8").read()
+    assert "import pytesseract" in source
+    assert "OCR only pages without a text layer" in source
