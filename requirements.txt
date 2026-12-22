@@ -1,0 +1,10 @@
+pillow>=10.0
+pytesseract>=0.3.10
+winotify>=1.1.0; platform_system == "Windows"
+openai>=2.0.0
+keyring>=25.0.0; platform_system == "Windows"
+python-docx>=1.1.0
+pypdf>=5.0.0
+openpyxl>=3.1.0
+
+tkinterdnd2>=0.4.3; platform_system == "Windows"
