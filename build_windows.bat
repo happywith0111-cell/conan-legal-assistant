@@ -30,7 +30,7 @@ if exist dist rmdir /s /q dist
 
 echo [4/5] Building Conan application...
 
-python -m PyInstaller --noconfirm --clean --windowed --onedir --name "법률친구 코난" --icon "conan_app_icon.ico" --add-data "conan_app_icon.ico;." --add-data "update_config.json;." --hidden-import tkinterdnd2 --collect-all openai main.py
+python -m PyInstaller --noconfirm --clean --windowed --onedir --name "법률친구 코난" --icon "conan_app_icon.ico" --add-data "conan_app_icon.ico;." --add-data "update_config.json;." --hidden-import tkinterdnd2 --hidden-import fitz --collect-all pymupdf --collect-all openai main.py
 
 if errorlevel 1 goto :fail
 
