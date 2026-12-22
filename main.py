@@ -1086,8 +1086,14 @@ class App(_TkBase):
             # OCR only pages without a text layer; preserve mixed digital/scanned PDFs.
             try:
                 import fitz
+                import pytesseract
                 from PIL import Image
                 import io
+                bundled_tesseract=BASE/"tesseract"/"tesseract.exe"
+                if getattr(sys,"frozen",False) and bundled_tesseract.exists():
+                    pytesseract.pytesseract.tesseract_cmd=str(bundled_tesseract)
+                    tessdata=BASE/"tesseract"/"tessdata"
+                    if tessdata.exists(): os.environ["TESSDATA_PREFIX"]=str(tessdata)
                 chunks=[]
                 doc=fitz.open(path)
                 for page_no,page in enumerate(doc):
