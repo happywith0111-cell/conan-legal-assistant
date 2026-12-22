@@ -602,7 +602,7 @@ class App(_TkBase):
         self.pleading_proof.pack(fill="x")
         self.pleading_status=tk.StringVar(value="사건을 선택한 뒤 자료를 불러오세요.")
         ttk.Label(f,textvariable=self.pleading_status,foreground="#475467").pack(anchor="w",pady=5)
-        ttk.Label(f,text="현재는 포털 열기와 항목별 복사까지 지원합니다. 로그인·인증·전자서명·최종 제출은 사용자가 직접 수행합니다. 실제 입력란 자동 연동은 포털 화면과 브라우저 세션 호환성을 검증한 뒤 추가합니다.",foreground="#9a3412",wraplength=1050).pack(anchor="w",pady=(3,0))
+        ttk.Label(f,text="전자소송 보조: 크롬 연결 후 로그인과 작성 화면 이동은 직접 진행하세요. 코난은 청구취지·청구원인 입력 및 등록 증거 1건씩 파일 선택을 보조하고, 소장+증거 원본 ZIP을 생성합니다. 포털의 업로드·저장·전자서명·최종 제출은 직접 확인·실행해야 합니다.",foreground="#9a3412",wraplength=1050).pack(anchor="w",pady=(3,0))
 
     def pleading_packet(self):
         if not self.require_case():return None
@@ -740,7 +740,8 @@ class App(_TkBase):
                 fname=str(item["filename"]);stored=Path(item["stored_path"])
                 exists=stored.is_file()
                 doc.add_paragraph(f"갑 제{i}호증(초안)  {fname}"+(f" · {item['kind']}" if item["kind"] else ""))
-                manifest.append({"evidence_id":item["id"],"exhibit_draft":f"갑 제{i}호증","filename":fname,"kind":item["kind"],"description":item["description"],"stored_path":str(stored),"exists":exists,"sha256":item["sha256"]})
+                hash_ok=bool(exists and item["sha256"] and file_sha256(stored)==item["sha256"])
+                manifest.append({"evidence_id":item["id"],"exhibit_draft":f"갑 제{i}호증","filename":fname,"kind":item["kind"],"description":item["description"],"exists":exists,"hash_verified":hash_ok,"sha256":item["sha256"]})
             if not evidence:doc.add_paragraph("[등록된 증거가 없습니다. 증거자료 등록 후 다시 생성하세요.]")
             doc.add_paragraph("")
             doc.add_paragraph("위와 같이 청구합니다.")
@@ -751,13 +752,13 @@ class App(_TkBase):
             doc.add_paragraph(str(case["civil_court"] or "[관할법원 확인 필요]")+" 귀중")
             temp=Path(path).with_suffix(".docx")
             doc.save(temp)
-            missing=[x for x in manifest if not x["exists"]]
+            missing=[x for x in manifest if not x["exists"] or not x["hash_verified"]]
             with zipfile.ZipFile(path,"w",zipfile.ZIP_DEFLATED) as z:
                 z.write(temp,arcname="01_민사소장_초안.docx")
                 z.writestr("02_증거목록_manifest.json",json.dumps(manifest,ensure_ascii=False,indent=2))
                 for i,item in enumerate(evidence,1):
                     stored=Path(item["stored_path"])
-                    if stored.is_file():
+                    if stored.is_file() and item["sha256"] and file_sha256(stored)==item["sha256"]:
                         z.write(stored,arcname=f"증거자료/갑 제{i}호증_{safe_name(item['filename'])}")
                 readme=("법률친구 코난 소장 제출자료 묶음\n"
                         "이 파일은 제출 전 검토용입니다. Word 소장에는 증거 목록만 기재되어 있고, 원본 증거 파일은 ZIP의 증거자료 폴더에 별도 보관되어 있습니다.\n"
