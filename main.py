@@ -262,7 +262,8 @@ class App(_TkBase):
             with db() as c:r=c.execute("SELECT * FROM app_users WHERE username=?",(self.username,)).fetchone()
             if r and hmac.compare_digest(password_digest(pw.get(),r["salt"],r["iterations"]),r["password_hash"]):
                 audit(self.username,"잠금 해제","앱","비밀번호 재인증")
-                self.last_activity=time.time();win.destroy();self.deiconify()\n                if getattr(self,"_bubble",None) and self._bubble.winfo_exists(): self._bubble.deiconify();self._bubble.lift()
+                self.last_activity=time.time();win.destroy();self.deiconify()
+                if getattr(self,"_bubble",None) and self._bubble.winfo_exists(): self._bubble.deiconify();self._bubble.lift()
             else:msg.set("비밀번호가 올바르지 않습니다.")
         ttk.Button(win,text="잠금 해제",command=unlock).pack(pady=8)
         win.protocol("WM_DELETE_WINDOW",lambda:None);e.focus_set();win.bind("<Return>",lambda ev:unlock())
