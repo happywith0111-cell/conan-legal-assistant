@@ -299,43 +299,44 @@ class App(_TkBase):
         ttk.Button(win,text="변경 저장",command=save).pack(pady=16)
 
     def setup_style(self):
-        """Modern, calm navy/blue visual system with readable Korean typography."""
+        """Premium navy, ivory and champagne-gold visual system."""
         s=ttk.Style(self)
         try: s.theme_use("clam")
         except Exception: pass
-        self.configure(bg="#eef2f7")
-        # Palette: deep navy, clear blue accent, soft surfaces, restrained borders.
-        s.configure("TFrame", background="#eef2f7")
-        s.configure("TLabel", background="#eef2f7", foreground="#17243a", font=("Malgun Gothic", 10))
-        s.configure("Title.TLabel", background="#eef2f7", foreground="#10264a", font=("Malgun Gothic", 22, "bold"))
-        s.configure("SubTitle.TLabel", background="#eef2f7", foreground="#64748b", font=("Malgun Gothic", 9))
-        s.configure("Card.TLabelframe", background="#ffffff", bordercolor="#d9e2ef", relief="solid", borderwidth=1)
-        s.configure("Card.TLabelframe.Label", background="#ffffff", foreground="#18345c", font=("Malgun Gothic", 10, "bold"))
-        s.configure("TButton", font=("Malgun Gothic", 9, "bold"), padding=(12, 8), background="#ffffff", foreground="#17345d", bordercolor="#cbd7e6")
-        s.map("TButton", background=[("active", "#e7f0ff"), ("pressed", "#d8e7ff")], foreground=[("disabled", "#94a3b8")])
-        s.configure("Accent.TButton", font=("Malgun Gothic", 10, "bold"), padding=(14, 9), background="#1769e0", foreground="#ffffff", bordercolor="#1769e0")
-        s.map("Accent.TButton", background=[("active", "#0f56bf"), ("pressed", "#0b459d")], foreground=[("active", "#ffffff")])
-        s.configure("TEntry", padding=(8, 7), fieldbackground="#ffffff", foreground="#17243a", bordercolor="#cbd5e1")
-        s.configure("TCombobox", padding=(7, 6), fieldbackground="#ffffff", foreground="#17243a", arrowsize=14)
-        s.configure("TNotebook", background="#eef2f7", borderwidth=0, tabmargins=(2, 6, 2, 0))
-        s.configure("TNotebook.Tab", font=("Malgun Gothic", 9, "bold"), padding=(13, 9), background="#e3eaf4", foreground="#475569")
-        s.map("TNotebook.Tab", background=[("selected", "#ffffff"), ("active", "#dce9fb")], foreground=[("selected", "#1558b0"), ("active", "#17345d")])
-        s.configure("Treeview", rowheight=32, font=("Malgun Gothic", 9), background="#ffffff", fieldbackground="#ffffff", foreground="#1e293b", bordercolor="#dbe3ed", borderwidth=1)
-        s.configure("Treeview.Heading", font=("Malgun Gothic", 9, "bold"), background="#e8eef7", foreground="#29415f", padding=(8, 8), relief="flat")
-        s.map("Treeview", background=[("selected", "#dbeafe")], foreground=[("selected", "#123c75")])
-        s.configure("Vertical.TScrollbar", background="#e2e8f0", troughcolor="#f1f5f9", bordercolor="#f1f5f9", arrowsize=12)
-
+        try:
+            import tkinter.font as tkfont
+            families=set(tkfont.families(self))
+            self.ui_font="Pretendard" if "Pretendard" in families else "Malgun Gothic"
+        except Exception:
+            self.ui_font="Malgun Gothic"
+        self.configure(bg="#f4f2ed")
+        s.configure("TFrame",background="#f4f2ed")
+        s.configure("TLabel",background="#f4f2ed",foreground="#202b3c",font=(self.ui_font,10))
+        s.configure("Title.TLabel",background="#f4f2ed",foreground="#14233d",font=(self.ui_font,23,"bold"))
+        s.configure("SubTitle.TLabel",background="#f4f2ed",foreground="#788294",font=(self.ui_font,9))
+        s.configure("TButton",font=(self.ui_font,9,"bold"),padding=(13,9),background="#fffefa",foreground="#20314d",bordercolor="#ded8cb",relief="flat")
+        s.map("TButton",background=[("active","#eee7d8"),("pressed","#e5dcc9")],foreground=[("disabled","#9aa1ad")])
+        s.configure("Accent.TButton",font=(self.ui_font,10,"bold"),padding=(15,10),background="#b99655",foreground="#14233d",bordercolor="#b99655")
+        s.map("Accent.TButton",background=[("active","#c8aa70"),("pressed","#a98646")],foreground=[("active","#14233d")])
+        s.configure("TEntry",padding=(9,8),fieldbackground="#fffefa",foreground="#202b3c",bordercolor="#d8d2c6")
+        s.configure("TCombobox",padding=(8,7),fieldbackground="#fffefa",foreground="#202b3c",arrowsize=14)
+        s.configure("TNotebook",background="#f4f2ed",borderwidth=0,tabmargins=(2,5,2,0))
+        s.configure("TNotebook.Tab",font=(self.ui_font,9,"bold"),padding=(14,10),background="#e9e5dc",foreground="#647084")
+        s.map("TNotebook.Tab",background=[("selected","#fffefa"),("active","#f1eadc")],foreground=[("selected","#9a773b"),("active","#243653")])
+        s.configure("Treeview",rowheight=36,font=(self.ui_font,9),background="#fffefa",fieldbackground="#fffefa",foreground="#263348",bordercolor="#e2ddd2",borderwidth=1)
+        s.configure("Treeview.Heading",font=(self.ui_font,9,"bold"),background="#eee9df",foreground="#4c5360",padding=(10,10),relief="flat")
+        s.map("Treeview",background=[("selected","#eee3cd")],foreground=[("selected","#5c4724")])
+        s.configure("Vertical.TScrollbar",background="#ded8cb",troughcolor="#f4f2ed",bordercolor="#f4f2ed",arrowsize=12)
+        s.layout("Hidden.TNotebook.Tab",[])
     def build(self):
-        # Clean, compact brand header.
-        h=tk.Frame(self, bg="#10213d", padx=18, pady=12)
+        # Branded header and persistent left navigation.
+        h=tk.Frame(self,bg="#14233d",padx=22,pady=13)
         h.pack(fill="x")
-        brand=tk.Frame(h, bg="#10213d")
-        brand.pack(side="left", fill="y")
-        tk.Label(brand, text="법률친구 코난", bg="#10213d", fg="#ffffff", font=("Malgun Gothic", 19, "bold")).pack(anchor="w")
-        tk.Label(brand, text="AI LEGAL CASE ASSISTANT  ·  형사부터 민사·집행까지", bg="#10213d", fg="#a9bddb", font=("Malgun Gothic", 9)).pack(anchor="w", pady=(2,0))
-        actions=tk.Frame(h, bg="#10213d")
-        actions.pack(side="right")
-        tk.Label(actions, text=f"●  {self.username}", bg="#10213d", fg="#c6d5e8", font=("Malgun Gothic", 9, "bold")).pack(side="right", padx=(12,2), pady=8)
+        brand=tk.Frame(h,bg="#14233d");brand.pack(side="left",fill="y")
+        tk.Label(brand,text="법률친구 코난",bg="#14233d",fg="#fffdf8",font=(self.ui_font,20,"bold")).pack(anchor="w")
+        tk.Label(brand,text="AI LEGAL WORKSPACE  ·  형사 · 민사 · 집행",bg="#14233d",fg="#c9c0ad",font=(self.ui_font,9)).pack(anchor="w",pady=(3,0))
+        actions=tk.Frame(h,bg="#14233d");actions.pack(side="right")
+        tk.Label(actions,text=f"●  {self.username}",bg="#14233d",fg="#e8dfcd",font=(self.ui_font,9,"bold")).pack(side="right",padx=(12,2),pady=8)
         ttk.Button(actions,text="활동기록",command=self.show_audit_log).pack(side="right",padx=3)
         ttk.Button(actions,text="잠금",command=self.lock_app).pack(side="right",padx=3)
         ttk.Button(actions,text="비밀번호 변경",command=self.change_password).pack(side="right",padx=3)
@@ -343,11 +344,10 @@ class App(_TkBase):
         ttk.Button(actions,text="백업",command=self.backup).pack(side="right",padx=3)
         ttk.Button(actions,text="데이터 폴더",command=lambda:open_path(DATA)).pack(side="right",padx=3)
         ttk.Button(actions,text="업데이트 확인",command=self.check_for_updates).pack(side="right",padx=3)
-        # Five clear workspaces; each workspace contains related tools.
-        self.nb=ttk.Notebook(self)
-        self.nb.pack(fill="both",expand=True,padx=16,pady=(12,16))
-        self.tabs={}
-        self.group_notebooks={}
+        shell=tk.Frame(self,bg="#f4f2ed");shell.pack(fill="both",expand=True)
+        sidebar=tk.Frame(shell,bg="#1b2b46",width=218,padx=12,pady=18);sidebar.pack(side="left",fill="y");sidebar.pack_propagate(False)
+        tk.Label(sidebar,text="WORKSPACE",bg="#1b2b46",fg="#b7a47d",font=(self.ui_font,8,"bold")).pack(anchor="w",padx=10,pady=(4,14))
+        self.workspace_buttons={}
         groups=[
             ("home","업무 홈","핵심 현황과 오늘의 일정", [("dash","대시보드")]),
             ("casework","사건 관리","사건 등록부터 형사·민사·집행 진행까지", [("cases","사건 등록·관리"),("workflow","사건 진행 로드맵"),("calendar","일정·알림")]),
@@ -355,21 +355,31 @@ class App(_TkBase):
             ("recovery","채권 회수","변제 내역과 회수금액·이자 계산", [("payments","채권·변제 원장"),("calc","채권계산")]),
             ("assistant","코난 AI 비서","자료 첨부와 대화형 사건 검토", [("chat","코난과 대화")])
         ]
-        for group_key, group_label, subtitle, items in groups:
-            page=ttk.Frame(self.nb,padding=10)
-            self.nb.add(page,text=group_label)
-            ttk.Label(page,text=subtitle,style="SubTitle.TLabel").pack(anchor="w",padx=5,pady=(0,8))
-            inner=ttk.Notebook(page)
-            inner.pack(fill="both",expand=True)
+        for key,label,subtitle,items in groups:
+            btn=tk.Button(sidebar,text="◈   "+label,anchor="w",padx=12,pady=12,bd=0,relief="flat",bg="#1b2b46",fg="#e8e3d8",activebackground="#34435c",activeforeground="#fffdf8",font=(self.ui_font,10,"bold"),command=lambda k=key:self.select_workspace(k))
+            btn.pack(fill="x",pady=3);self.workspace_buttons[key]=btn
+        content=tk.Frame(shell,bg="#f4f2ed",padx=18,pady=16);content.pack(side="left",fill="both",expand=True)
+        self.nb=ttk.Notebook(content,style="Hidden.TNotebook");self.nb.pack(fill="both",expand=True)
+        self.tabs={};self.group_notebooks={}
+        for group_key,group_label,subtitle,items in groups:
+            page=ttk.Frame(self.nb,padding=10);self.nb.add(page,text=group_label)
+            head=tk.Frame(page,bg="#f4f2ed");head.pack(fill="x",padx=5,pady=(0,10))
+            tk.Label(head,text=group_label,bg="#f4f2ed",fg="#182943",font=(self.ui_font,18,"bold")).pack(anchor="w")
+            tk.Label(head,text=subtitle,bg="#f4f2ed",fg="#7c8491",font=(self.ui_font,9)).pack(anchor="w",pady=(3,0))
+            inner=ttk.Notebook(page);inner.pack(fill="both",expand=True)
             self.group_notebooks[group_key]=inner
             for key,label in items:
-                frame=ttk.Frame(inner,padding=14)
-                inner.add(frame,text=label)
-                self.tabs[key]=frame
-        self.tab_groups={"dash":"home","cases":"casework","workflow":"casework","calendar":"casework",
-                         "judgment":"documents","evidence":"documents","review":"documents",
-                         "payments":"recovery","calc":"recovery","chat":"assistant"}
+                frame=ttk.Frame(inner,padding=14);inner.add(frame,text=label);self.tabs[key]=frame
+        self.tab_groups={"dash":"home","cases":"casework","workflow":"casework","calendar":"casework","judgment":"documents","evidence":"documents","review":"documents","payments":"recovery","calc":"recovery","chat":"assistant"}
         self.build_dash();self.build_cases();self.build_judgment();self.build_evidence();self.build_payments();self.build_calendar();self.build_review();self.build_chat();self.build_workflow();self.build_calc()
+        self.select_workspace("home")
+
+    def select_workspace(self,key):
+        for k,btn in self.workspace_buttons.items():
+            btn.configure(bg="#b99655" if k==key else "#1b2b46",fg="#14233d" if k==key else "#e8e3d8")
+        groups={"home":"dash","casework":"cases","documents":"judgment","recovery":"payments","assistant":"chat"}
+        self.nb.select(self.tabs[groups[key]].master.master)
+        self.group_notebooks[key].select(self.tabs[groups[key]])
 
     def select_tab(self, key):
         """Select a workspace and its nested tool tab by stable internal key."""
@@ -377,7 +387,7 @@ class App(_TkBase):
         if not group or key not in self.tabs:
             return
         page=self.group_notebooks[group].master
-        self.nb.select(page)
+        self.select_workspace(group)
         self.group_notebooks[group].select(self.tabs[key])
     def check_for_updates(self):
         from update_manager import check_and_stage_update
@@ -1204,7 +1214,8 @@ class App(_TkBase):
         msg=(f"현재 사건의 진행 로드맵 '{stage[1]}' 단계 누락 점검을 해줘. 체크되지 않은 항목은 완료되지 않았다고 단정하지 말고 확인 필요로 분류해.\n"
              f"미체크 항목: {', '.join(missing) if missing else '없음'}\n"
              "사건자료와 대조해 실제 누락, 이미 자료에 있는 항목, 해당 사건에 불필요할 수 있는 항목을 구분하고, 법적 요건·예외·기한은 확인되지 않으면 확인 필요라고 표시해. 다음으로 할 일을 우선순위대로 제안해.")
-        self.nb.select(self.tabs["chat"])
+        self.select_workspace("assistant")
+        self.group_notebooks["assistant"].select(self.tabs["chat"])
         self.chat_input.delete("1.0","end");self.chat_input.insert("1.0",msg);self.chat_send()
 
     def chat_send(self):
