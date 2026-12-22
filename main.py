@@ -1003,10 +1003,17 @@ class App(_TkBase):
             self._bubble_menu.grab_release()
 
     def hide_to_bubble(self):
-        self.withdraw()
+        # If the user explicitly hid the bubble, closing the main window exits
+        # normally instead of leaving an invisible background process.
         if getattr(self, "_bubble", None) and self._bubble.winfo_exists():
+            if self._bubble.state() == "withdrawn":
+                self.destroy()
+                return
+            self.withdraw()
             self._bubble.deiconify()
             self._bubble.lift()
+        else:
+            self.destroy()
 
     def show_from_bubble(self):
         self.deiconify()
