@@ -575,9 +575,17 @@ class App(_TkBase):
         ttk.Button(bar,text="AI 소장 초안 작성",command=self.pleading_generate,style="Accent.TButton").pack(side="left",padx=5)
         ttk.Button(bar,text="초안 저장",command=self.pleading_save).pack(side="left",padx=5)
         ttk.Button(bar,text="Word 내보내기",command=self.pleading_export).pack(side="left",padx=5)
+        ttk.Button(bar,text="소장+증거 제출묶음 만들기",command=self.pleading_export_packet).pack(side="left",padx=5)
         ttk.Button(bar,text="크롬 전자소송 연결",command=self.ecfs_connect).pack(side="right",padx=5)
         ttk.Button(bar,text="현재 화면에 소장 입력",command=self.ecfs_fill_current_page).pack(side="right",padx=5)
         ttk.Button(bar,text="전자소송포털 열기",command=self.open_ecfs).pack(side="right",padx=5)
+        party=ttk.LabelFrame(f,text="당사자 정보 · 제출 전 확인",padding=8);party.pack(fill="x",pady=(4,5))
+        self.pleading_party={}
+        for i,(label,key) in enumerate((("원고 성명/명칭","plaintiff_name"),("원고 주소","plaintiff_address"),("피고 성명/명칭","defendant_name"),("피고 주소","defendant_address"))):
+            r=i//2;c=(i%2)*2
+            ttk.Label(party,text=label).grid(row=r,column=c,sticky="w",padx=4,pady=3)
+            ent=ttk.Entry(party,width=48);ent.grid(row=r,column=c+1,sticky="ew",padx=4,pady=3);self.pleading_party[key]=ent
+        party.columnconfigure(1,weight=1);party.columnconfigure(3,weight=1)
         ttk.Label(f,text="청구취지",font=("Malgun Gothic",11,"bold")).pack(anchor="w",pady=(8,2))
         self.pleading_purpose=tk.Text(f,height=6,wrap="word",font=("Malgun Gothic",10),undo=True)
         self.pleading_purpose.pack(fill="x")
@@ -608,11 +616,16 @@ class App(_TkBase):
         packet=self.pleading_packet()
         if not packet:return
         with db() as c:
-            c.execute("CREATE TABLE IF NOT EXISTS pleading_drafts(id INTEGER PRIMARY KEY AUTOINCREMENT,case_id INTEGER NOT NULL,claim_purpose TEXT,claim_cause TEXT,proof_methods TEXT,updated_at TEXT DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(case_id) REFERENCES cases(id) ON DELETE CASCADE)")
-            saved=c.execute("SELECT claim_purpose,claim_cause,proof_methods FROM pleading_drafts WHERE case_id=? ORDER BY id DESC LIMIT 1",(self.case_id,)).fetchone()
+            c.execute("CREATE TABLE IF NOT EXISTS pleading_drafts(id INTEGER PRIMARY KEY AUTOINCREMENT,case_id INTEGER NOT NULL,claim_purpose TEXT,claim_cause TEXT,proof_methods TEXT,plaintiff_name TEXT,plaintiff_address TEXT,defendant_name TEXT,defendant_address TEXT,updated_at TEXT DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(case_id) REFERENCES cases(id) ON DELETE CASCADE)")
+            cols={r["name"] for r in c.execute("PRAGMA table_info(pleading_drafts)")}
+            for name in ("plaintiff_name","plaintiff_address","defendant_name","defendant_address"):
+                if name not in cols:c.execute(f"ALTER TABLE pleading_drafts ADD COLUMN {name} TEXT")
+            saved=c.execute("SELECT * FROM pleading_drafts WHERE case_id=? ORDER BY id DESC LIMIT 1",(self.case_id,)).fetchone()
         if saved:
             for widget,key in ((self.pleading_purpose,"claim_purpose"),(self.pleading_cause,"claim_cause"),(self.pleading_proof,"proof_methods")):
                 widget.delete("1.0","end");widget.insert("1.0",saved[key] or "")
+            for key,widget in self.pleading_party.items():
+                widget.delete(0,"end");widget.insert(0,saved[key] or "")
         self.pleading_status.set(f"사건자료 불러옴 · 증거 {len(packet['evidence'])}건 · 입금 {len(packet['payments'])}건"+(" · 저장 초안 복원" if saved else ""))
 
     def pleading_generate(self):
@@ -664,10 +677,95 @@ class App(_TkBase):
         proof=self.pleading_proof.get("1.0","end").strip()
         if not any((purpose,cause,proof)):messagebox.showwarning("저장할 내용 없음","초안을 먼저 작성하세요.");return
         with db() as c:
-            c.execute("CREATE TABLE IF NOT EXISTS pleading_drafts(id INTEGER PRIMARY KEY AUTOINCREMENT,case_id INTEGER NOT NULL,claim_purpose TEXT,claim_cause TEXT,proof_methods TEXT,updated_at TEXT DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(case_id) REFERENCES cases(id) ON DELETE CASCADE)")
-            c.execute("INSERT INTO pleading_drafts(case_id,claim_purpose,claim_cause,proof_methods) VALUES(?,?,?,?)",(self.case_id,purpose,cause,proof))
+            c.execute("CREATE TABLE IF NOT EXISTS pleading_drafts(id INTEGER PRIMARY KEY AUTOINCREMENT,case_id INTEGER NOT NULL,claim_purpose TEXT,claim_cause TEXT,proof_methods TEXT,plaintiff_name TEXT,plaintiff_address TEXT,defendant_name TEXT,defendant_address TEXT,updated_at TEXT DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(case_id) REFERENCES cases(id) ON DELETE CASCADE)")
+            cols={r["name"] for r in c.execute("PRAGMA table_info(pleading_drafts)")}
+            for name in ("plaintiff_name","plaintiff_address","defendant_name","defendant_address"):
+                if name not in cols:c.execute(f"ALTER TABLE pleading_drafts ADD COLUMN {name} TEXT")
+            parties={k:w.get().strip() for k,w in self.pleading_party.items()}
+            c.execute("INSERT INTO pleading_drafts(case_id,claim_purpose,claim_cause,proof_methods,plaintiff_name,plaintiff_address,defendant_name,defendant_address) VALUES(?,?,?,?,?,?,?,?)",(self.case_id,purpose,cause,proof,parties["plaintiff_name"],parties["plaintiff_address"],parties["defendant_name"],parties["defendant_address"]))
         audit(self.username,"소장 초안 저장",f"사건 {self.case_id}","청구취지·청구원인·입증방법")
         self.pleading_status.set("사건에 초안을 저장했습니다.")
+
+    def pleading_export_packet(self):
+        if not self.require_case():return
+        purpose=self.pleading_purpose.get("1.0","end").strip()
+        cause=self.pleading_cause.get("1.0","end").strip()
+        proof=self.pleading_proof.get("1.0","end").strip()
+        if not purpose or not cause:
+            messagebox.showwarning("소장 내용 부족","청구취지와 청구원인을 먼저 작성하세요.");return
+        with db() as c:
+            case=c.execute("SELECT * FROM cases WHERE id=?",(self.case_id,)).fetchone()
+            evidence=c.execute("SELECT id,filename,stored_path,kind,description,sha256 FROM evidence WHERE case_id=? ORDER BY id",(self.case_id,)).fetchall()
+        path=filedialog.asksaveasfilename(defaultextension=".zip",initialfile="민사소장_제출자료묶음.zip",filetypes=[("ZIP 파일","*.zip")])
+        if not path:return
+        try:
+            from docx import Document
+            from docx.shared import Pt,Cm
+            from docx.enum.text import WD_ALIGN_PARAGRAPH
+            from docx.oxml import OxmlElement
+            from docx.oxml.ns import qn
+            parties={k:w.get().strip() for k,w in self.pleading_party.items()}
+            if not parties["plaintiff_name"]:parties["plaintiff_name"]=str(case["creditor"] or "")
+            if not parties["defendant_name"]:parties["defendant_name"]=str(case["debtor"] or "")
+            doc=Document()
+            sec=doc.sections[0];sec.top_margin=Cm(2.1);sec.bottom_margin=Cm(2);sec.left_margin=Cm(2.4);sec.right_margin=Cm(2.2)
+            normal=doc.styles["Normal"];normal.font.name="Malgun Gothic";normal.font.size=Pt(10.5)
+            rpr=normal._element.get_or_add_rPr();fonts=rpr.find(qn("w:rFonts"))
+            if fonts is None:fonts=OxmlElement("w:rFonts");rpr.insert(0,fonts)
+            fonts.set(qn("w:eastAsia"),"맑은 고딕")
+            title=doc.add_paragraph();title.alignment=WD_ALIGN_PARAGRAPH.CENTER
+            run=title.add_run("소   장");run.bold=True;run.font.size=Pt(20)
+            warning=doc.add_paragraph("※ AI 작성 보조 초안입니다. 당사자 지위·주소·관할·청구금액·이자·증거 원본 및 첨부 순서를 반드시 확인하세요.")
+            for r in warning.runs:r.bold=True
+            doc.add_heading("사건 및 당사자",level=1)
+            doc.add_paragraph("사건명: "+str(case["title"] or "[확인 필요]"))
+            doc.add_paragraph("관할법원: "+str(case["civil_court"] or "[관할법원 확인 필요]"))
+            doc.add_paragraph("원고: "+(parties["plaintiff_name"] or "[원고 성명·명칭 입력 필요]"))
+            doc.add_paragraph("원고 주소: "+(parties["plaintiff_address"] or "[원고 주소 입력 필요]"))
+            doc.add_paragraph("피고: "+(parties["defendant_name"] or "[피고 성명·명칭 입력 필요]"))
+            doc.add_paragraph("피고 주소: "+(parties["defendant_address"] or "[피고 주소 입력 필요]"))
+            if case["civil_no"]:doc.add_paragraph("기존 민사 사건번호: "+str(case["civil_no"]))
+            for heading,content in (("청구취지",purpose),("청구원인",cause),("입증방법",proof or "[입증방법 보완 필요]")):
+                doc.add_heading(heading,level=1)
+                for line in content.splitlines():doc.add_paragraph(line)
+            doc.add_heading("첨부서류 목록",level=1)
+            manifest=[]
+            for i,item in enumerate(evidence,1):
+                fname=str(item["filename"]);stored=Path(item["stored_path"])
+                exists=stored.is_file()
+                doc.add_paragraph(f"갑 제{i}호증(초안)  {fname}"+(f" · {item['kind']}" if item["kind"] else ""))
+                manifest.append({"evidence_id":item["id"],"exhibit_draft":f"갑 제{i}호증","filename":fname,"kind":item["kind"],"description":item["description"],"stored_path":str(stored),"exists":exists,"sha256":item["sha256"]})
+            if not evidence:doc.add_paragraph("[등록된 증거가 없습니다. 증거자료 등록 후 다시 생성하세요.]")
+            doc.add_paragraph("")
+            doc.add_paragraph("위와 같이 청구합니다.")
+            doc.add_paragraph(date.today().strftime("%Y년 %m월 %d일"))
+            doc.add_paragraph("")
+            doc.add_paragraph("원고: "+(parties["plaintiff_name"] or "[원고 성명·명칭]")+"  (서명 또는 날인)")
+            doc.add_paragraph("")
+            doc.add_paragraph(str(case["civil_court"] or "[관할법원 확인 필요]")+" 귀중")
+            temp=Path(path).with_suffix(".docx")
+            doc.save(temp)
+            missing=[x for x in manifest if not x["exists"]]
+            with zipfile.ZipFile(path,"w",zipfile.ZIP_DEFLATED) as z:
+                z.write(temp,arcname="01_민사소장_초안.docx")
+                z.writestr("02_증거목록_manifest.json",json.dumps(manifest,ensure_ascii=False,indent=2))
+                for i,item in enumerate(evidence,1):
+                    stored=Path(item["stored_path"])
+                    if stored.is_file():
+                        z.write(stored,arcname=f"증거자료/갑 제{i}호증_{safe_name(item['filename'])}")
+                readme=("법률친구 코난 소장 제출자료 묶음\\n"
+                        "이 파일은 제출 전 검토용입니다. Word 소장에는 증거 목록만 기재되어 있고, 원본 증거 파일은 ZIP의 증거자료 폴더에 별도 보관되어 있습니다.\\n"
+                        "전자소송포털의 증거 제출 단계에서 각 파일을 문서 종류·증거번호에 맞게 직접 첨부하고, 파일 열림·페이지 순서·개인정보 마스킹을 확인하세요.\\n"
+                        "갑 제n호증 표시는 자동 부여한 초안 번호이며, 실제 제출 순서에 맞춰 조정해야 합니다.\\n"
+                        +("경로를 찾지 못한 증거가 있습니다: "+", ".join(x["filename"] for x in missing) if missing else "등록 증거 파일 경로 확인 완료."))
+                z.writestr("README_제출전확인.txt",readme)
+            try:temp.unlink()
+            except Exception:pass
+            audit(self.username,"소장 및 증거 제출자료 묶음 생성",f"사건 {self.case_id}",f"증거 {len(evidence)}건 · 누락 {len(missing)}건")
+            self.pleading_status.set(f"제출자료 묶음 생성 완료 · 증거 {len(evidence)}건 · 파일누락 {len(missing)}건")
+            messagebox.showinfo("제출자료 묶음 생성 완료","소장 Word와 등록 증거 원본을 ZIP으로 묶었습니다.\\n전자소송포털에 증거를 첨부하는 작업은 파일별로 직접 진행하고, 증거번호·파일 열림·개인정보 마스킹을 확인하세요."+(f"\\n경로 누락: {len(missing)}건" if missing else ""))
+        except Exception as e:
+            messagebox.showerror("제출자료 생성 오류",str(e))
 
     def pleading_export(self):
         purpose=self.pleading_purpose.get("1.0","end").strip()
