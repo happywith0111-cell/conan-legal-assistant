@@ -170,6 +170,9 @@ def open_path(p):
 class App(_TkBase):
     def __init__(self):
         super().__init__()
+        # Authentication dialogs use ui_font before setup_style() runs.
+        # Set a safe fallback first so first launch does not raise AttributeError.
+        self.ui_font = "Malgun Gothic"
         self.title("법률친구 코난 | AI 법률사건 관리 시스템")
         self.geometry("1460x920"); self.minsize(1120,700)
         # Branded Windows taskbar/window icon; PNG fallback for Tk builds without ICO support.
