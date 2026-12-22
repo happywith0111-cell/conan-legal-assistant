@@ -249,6 +249,7 @@ class App(_TkBase):
             if self.winfo_exists(): self.after(30000,self.check_idle_lock)
 
     def lock_app(self):
+        if getattr(self,"_bubble",None) and self._bubble.winfo_exists(): self._bubble.withdraw()
         self.withdraw()
         win=tk.Toplevel(self); win.title("세션 잠금"); win.geometry("390x230")
         win.transient(self); win.grab_set()
@@ -261,7 +262,7 @@ class App(_TkBase):
             with db() as c:r=c.execute("SELECT * FROM app_users WHERE username=?",(self.username,)).fetchone()
             if r and hmac.compare_digest(password_digest(pw.get(),r["salt"],r["iterations"]),r["password_hash"]):
                 audit(self.username,"잠금 해제","앱","비밀번호 재인증")
-                self.last_activity=time.time();win.destroy();self.deiconify()
+                self.last_activity=time.time();win.destroy();self.deiconify()\n                if getattr(self,"_bubble",None) and self._bubble.winfo_exists(): self._bubble.deiconify();self._bubble.lift()
             else:msg.set("비밀번호가 올바르지 않습니다.")
         ttk.Button(win,text="잠금 해제",command=unlock).pack(pady=8)
         win.protocol("WM_DELETE_WINDOW",lambda:None);e.focus_set();win.bind("<Return>",lambda ev:unlock())
@@ -851,6 +852,7 @@ class App(_TkBase):
     def build_chat(self):
         f=self.tabs["chat"]
         self.chat_pending_files=[]
+        self.chat_busy=False
         top=ttk.Frame(f);top.pack(fill="x",pady=(0,8))
         ttk.Label(top,text="코난과 대화",font=("Malgun Gothic",16,"bold")).pack(side="left")
         self.chat_case_label=tk.StringVar(value="사건 미선택 · 일반 법률 업무 질문 가능")
@@ -872,7 +874,8 @@ class App(_TkBase):
         self.chat_input.bind("<Control-V>",self.chat_paste)
         # Text 위젯의 기본 Ctrl+C 선택 복사 동작은 유지한다.
         actions=ttk.Frame(entryrow);actions.pack(side="right",fill="y")
-        ttk.Button(actions,text="보내기",command=self.chat_send).pack(fill="x",pady=(0,4))
+        self.chat_send_button=ttk.Button(actions,text="보내기",command=self.chat_send,style="Accent.TButton")
+        self.chat_send_button.pack(fill="x",pady=(0,4))
         ttk.Button(actions,text="대화 초기화",command=self.chat_clear).pack(fill="x")
         self.chat_attachment_label=tk.StringVar(value="첨부된 파일 없음")
         ttk.Label(f,textvariable=self.chat_attachment_label,foreground="#1756a9",wraplength=1000).pack(anchor="w",pady=(5,0))
@@ -1079,7 +1082,26 @@ class App(_TkBase):
             return "\\n".join(lines)
         if ext==".pdf":
             from pypdf import PdfReader
-            return "\\n".join(page.extract_text() or "" for page in PdfReader(path).pages)
+            reader=PdfReader(path)
+            pages=[page.extract_text() or "" for page in reader.pages]
+            text_content="\\n".join(pages).strip()
+            if text_content:
+                return text_content
+            # Scanned/image-only PDFs: render pages and OCR with installed Tesseract.
+            try:
+                import fitz
+                from PIL import Image
+                import io
+                chunks=[]
+                doc=fitz.open(path)
+                for page_no,page in enumerate(doc):
+                    pix=page.get_pixmap(matrix=fitz.Matrix(2,2),alpha=False)
+                    image=Image.open(io.BytesIO(pix.tobytes("png")))
+                    chunks.append(f"[PDF {page_no+1}쪽]\\n"+pytesseract.image_to_string(image,lang="kor+eng",config="--psm 6"))
+                doc.close()
+                return "\\n".join(chunks)
+            except Exception as e:
+                return "[스캔 PDF OCR 실패: "+str(e)[:500]+"]"
         if ext in (".png",".jpg",".jpeg",".tif",".tiff",".bmp"):return ocr_image(path)
         if ext==".xlsx":
             from openpyxl import load_workbook
@@ -1170,6 +1192,8 @@ class App(_TkBase):
         self.chat_input.delete("1.0","end");self.chat_input.insert("1.0",msg);self.chat_send()
 
     def chat_send(self):
+        if getattr(self,"chat_busy",False):
+            return
         user_text=self.chat_input.get("1.0","end").strip()
         files=list(getattr(self,"chat_pending_files",[]))
         if not user_text and not files:return
@@ -1215,15 +1239,17 @@ class App(_TkBase):
         f"[사건 및 자료 맥락]\n{context}\n\n[최근 대화]\n"+
         "\n".join(f"{r['role']}: {r['content'][:5000]}" for r in history)+
         "\n\n[현재 사용자 메시지]\n"+user_text)
+        self.chat_busy=True
+        self.chat_send_button.configure(state="disabled",text="분석 중...")
         self.ai_status.set("코난이 자료를 분석하고 있습니다...")
         def work():
             try:
                 answer=self.call_openai(prompt)
                 with db() as c:c.execute("INSERT INTO chat_messages(case_id,role,content) VALUES(?,?,?)",(case_id,"assistant",answer))
-                self.after(0,lambda:(self.chat_append("assistant",answer),self.ai_status.set("코난 분석 완료")))
+                self.after(0,lambda:(self.chat_append("assistant",answer),self.ai_status.set("코난 분석 완료"),self.chat_send_button.configure(state="normal",text="보내기"),setattr(self,"chat_busy",False)))
             except Exception as e:
                 msg=str(e)[:1500]
-                self.after(0,lambda:(self.chat_append("assistant","분석 중 오류가 발생했습니다: "+msg),self.ai_status.set("AI 요청 실패")))
+                self.after(0,lambda:(self.chat_append("assistant","분석 중 오류가 발생했습니다: "+msg),self.ai_status.set("AI 요청 실패"),self.chat_send_button.configure(state="normal",text="보내기"),setattr(self,"chat_busy",False)))
         threading.Thread(target=work,daemon=True).start()
         if errors:messagebox.showwarning("일부 파일 처리 실패","\n".join(errors))
 
