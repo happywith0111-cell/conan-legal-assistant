@@ -80,6 +80,12 @@ def init_db():
           id INTEGER PRIMARY KEY AUTOINCREMENT, category TEXT NOT NULL DEFAULT '업무 규칙',
           memory TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 1,
           created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+        CREATE TABLE IF NOT EXISTS work_tasks(
+          id INTEGER PRIMARY KEY AUTOINCREMENT, case_id INTEGER,
+          title TEXT NOT NULL, detail TEXT DEFAULT '', priority TEXT DEFAULT '보통',
+          due_date TEXT, status TEXT NOT NULL DEFAULT '대기',
+          created_at TEXT DEFAULT CURRENT_TIMESTAMP, updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+          FOREIGN KEY(case_id) REFERENCES cases(id) ON DELETE SET NULL);
         CREATE TABLE IF NOT EXISTS workflow_items(
           id INTEGER PRIMARY KEY AUTOINCREMENT, case_id INTEGER NOT NULL,
           stage_key TEXT NOT NULL, item_key TEXT NOT NULL, checked INTEGER DEFAULT 0,
