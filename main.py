@@ -361,7 +361,7 @@ class App(_TkBase):
         groups=[
             ("home","업무 홈","핵심 현황과 오늘의 일정", [("dash","대시보드")]),
             ("casework","사건 관리","사건 등록부터 형사·민사·집행 진행까지", [("cases","사건 등록·관리"),("workflow","사건 진행 로드맵"),("calendar","일정·알림")]),
-            ("documents","문서·증거","판결문 분석, 증거 보관 및 AI 검토", [("judgment","판결문·문서 분석"),("evidence","증거·OCR"),("review","AI 검토자료")]),
+            ("documents","문서·증거","판결문 분석, 증거 보관 및 AI 검토", [("judgment","판결문·문서 분석"),("pleading","소장·전자소송"),("evidence","증거·OCR"),("review","AI 검토자료")]),
             ("recovery","채권 회수","변제 내역과 회수금액·이자 계산", [("payments","채권·변제 원장"),("calc","채권계산")]),
             ("assistant","코난 AI 비서","자료 첨부와 대화형 사건 검토", [("chat","코난과 대화")])
         ]
@@ -380,8 +380,8 @@ class App(_TkBase):
             self.group_notebooks[group_key]=inner
             for key,label in items:
                 frame=ttk.Frame(inner,padding=14);inner.add(frame,text=label);self.tabs[key]=frame
-        self.tab_groups={"dash":"home","cases":"casework","workflow":"casework","calendar":"casework","judgment":"documents","evidence":"documents","review":"documents","payments":"recovery","calc":"recovery","chat":"assistant"}
-        self.build_dash();self.build_cases();self.build_judgment();self.build_evidence();self.build_payments();self.build_calendar();self.build_review();self.build_chat();self.build_workflow();self.build_calc()
+        self.tab_groups={"dash":"home","cases":"casework","workflow":"casework","calendar":"casework","judgment":"documents","pleading":"documents","evidence":"documents","review":"documents","payments":"recovery","calc":"recovery","chat":"assistant"}
+        self.build_dash();self.build_cases();self.build_judgment();self.build_pleading();self.build_evidence();self.build_payments();self.build_calendar();self.build_review();self.build_chat();self.build_workflow();self.build_calc()
         self.select_workspace("home")
 
     def select_workspace(self,key):
@@ -565,6 +565,123 @@ class App(_TkBase):
     def require_case(self):
         if not self.case_id:messagebox.showwarning("사건 선택","먼저 사건관리에서 사건을 선택하세요.");return False
         return True
+
+    def build_pleading(self):
+        f=self.tabs["pleading"]
+        ttk.Label(f,text="AI 소장 작성 · 전자소송 보조",font=("Malgun Gothic",15,"bold")).pack(anchor="w",pady=(0,6))
+        ttk.Label(f,text="선택한 사건과 등록된 증거를 바탕으로 청구취지·청구원인·입증방법 초안을 작성합니다. 생성된 문안은 반드시 사실관계와 원본 증거를 확인하세요.",wraplength=1050).pack(anchor="w")
+        bar=ttk.Frame(f);bar.pack(fill="x",pady=9)
+        ttk.Button(bar,text="사건자료 불러오기",command=self.pleading_load_case).pack(side="left",padx=(0,5))
+        ttk.Button(bar,text="AI 소장 초안 작성",command=self.pleading_generate,style="Accent.TButton").pack(side="left",padx=5)
+        ttk.Button(bar,text="초안 저장",command=self.pleading_save).pack(side="left",padx=5)
+        ttk.Button(bar,text="Word 내보내기",command=self.pleading_export).pack(side="left",padx=5)
+        ttk.Button(bar,text="전자소송포털 열기",command=self.open_ecfs).pack(side="right",padx=5)
+        ttk.Label(f,text="청구취지",font=("Malgun Gothic",11,"bold")).pack(anchor="w",pady=(8,2))
+        self.pleading_purpose=tk.Text(f,height=6,wrap="word",font=("Malgun Gothic",10),undo=True)
+        self.pleading_purpose.pack(fill="x")
+        pbar=ttk.Frame(f);pbar.pack(fill="x",pady=3)
+        ttk.Button(pbar,text="청구취지 복사",command=lambda:self.pleading_copy(self.pleading_purpose)).pack(side="left")
+        ttk.Label(f,text="청구원인",font=("Malgun Gothic",11,"bold")).pack(anchor="w",pady=(8,2))
+        self.pleading_cause=tk.Text(f,height=13,wrap="word",font=("Malgun Gothic",10),undo=True)
+        self.pleading_cause.pack(fill="both",expand=True)
+        cbar=ttk.Frame(f);cbar.pack(fill="x",pady=3)
+        ttk.Button(cbar,text="청구원인 복사",command=lambda:self.pleading_copy(self.pleading_cause)).pack(side="left")
+        ttk.Label(f,text="입증방법·첨부서류",font=("Malgun Gothic",11,"bold")).pack(anchor="w",pady=(8,2))
+        self.pleading_proof=tk.Text(f,height=5,wrap="word",font=("Malgun Gothic",10),undo=True)
+        self.pleading_proof.pack(fill="x")
+        self.pleading_status=tk.StringVar(value="사건을 선택한 뒤 자료를 불러오세요.")
+        ttk.Label(f,textvariable=self.pleading_status,foreground="#475467").pack(anchor="w",pady=5)
+        ttk.Label(f,text="현재는 포털 열기와 항목별 복사까지 지원합니다. 로그인·인증·전자서명·최종 제출은 사용자가 직접 수행합니다. 실제 입력란 자동 연동은 포털 화면과 브라우저 세션 호환성을 검증한 뒤 추가합니다.",foreground="#9a3412",wraplength=1050).pack(anchor="w",pady=(3,0))
+
+    def pleading_packet(self):
+        if not self.require_case():return None
+        with db() as c:
+            case=c.execute("SELECT * FROM cases WHERE id=?",(self.case_id,)).fetchone()
+            evidence=c.execute("SELECT filename,kind,description,ocr_text,sha256 FROM evidence WHERE case_id=? ORDER BY id",(self.case_id,)).fetchall()
+            payments=c.execute("SELECT paid_date,amount,category,memo FROM payments WHERE case_id=? ORDER BY paid_date",(self.case_id,)).fetchall()
+            events=c.execute("SELECT event_date,stage,title,detail FROM events WHERE case_id=? ORDER BY event_date",(self.case_id,)).fetchall()
+        return {"case":dict(case),"evidence":[dict(x) for x in evidence],"payments":[dict(x) for x in payments],"events":[dict(x) for x in events]}
+
+    def pleading_load_case(self):
+        packet=self.pleading_packet()
+        if packet:self.pleading_status.set(f"사건자료 불러옴 · 증거 {len(packet['evidence'])}건 · 입금 {len(packet['payments'])}건")
+
+    def pleading_generate(self):
+        if not self.get_api_key():
+            messagebox.showwarning("API 키 없음","AI/API 설정에서 API 키를 등록하세요.");return
+        packet=self.pleading_packet()
+        if not packet:return
+        ok=messagebox.askyesno("개인정보 외부 전송 확인","선택 사건의 사건정보, 당사자 정보, 증거 OCR 및 입금내역을 OpenAI API로 전송합니다. 민감정보를 익명화한 뒤 진행하세요. 계속할까요?")
+        if not ok:return
+        self.pleading_status.set("코난이 사건자료와 증거를 분석해 소장 초안을 작성하고 있습니다...")
+        audit(self.username,"소장 초안 AI 전송 승인",f"사건 {self.case_id}",f"증거 {len(packet['evidence'])}건")
+        prompt=("아래 사건자료만 근거로 대한민국 민사소장 초안을 작성하라. 출력은 JSON 객체 하나만, 마크다운 코드블록 없이. "
+        '키는 "claim_purpose", "claim_cause", "proof_methods", "missing_facts", "review_points". 모든 값은 한국어 문자열. '
+        "청구취지는 주문 형식으로 작성하되 금액·이율·기산일·종기는 자료로 확인되는 경우에만 기재하고, 불명확하면 [확인 필요]로 남겨라. "
+        "청구원인은 당사자, 계약 경위, 지급·이행 사실, 변제기, 불이행, 청구금액 산출을 시간순으로 구성하고 각 사실 뒤에 근거 증거 파일명을 표시하라. "
+        "입증방법은 실제 등록된 증거만 증거번호 초안으로 정리하라. 자료에 없는 사실, 주소, 주민번호, 법조문, 판례, 관할, 이자율을 만들어내지 말라. "
+        "당사자 지위가 불명확하면 확인 필요로 표시하라. OCR은 오인식 가능성을 명시하라. 제출 전 누락 사실과 검토사항을 표시하라. "
+        "사건자료="+json.dumps(packet,ensure_ascii=False,default=str)[:50000])
+        def work():
+            try:
+                raw=self.call_openai(prompt).strip()
+                fence=chr(96)*3
+                if raw.startswith(fence):raw=raw.split("\n",1)[1].rsplit(fence,1)[0].strip()
+                data=json.loads(raw)
+                purpose=str(data.get("claim_purpose",""));cause=str(data.get("claim_cause",""))
+                proof=str(data.get("proof_methods",""));missing=str(data.get("missing_facts",""));review=str(data.get("review_points",""))
+                self.after(0,lambda:self._pleading_apply(purpose,cause,proof,missing,review))
+            except Exception as e:
+                msg=str(e)[:1200]
+                self.after(0,lambda:(self.pleading_status.set("초안 작성 실패"),messagebox.showerror("AI 소장 작성 오류",msg)))
+        threading.Thread(target=work,daemon=True).start()
+
+    def _pleading_apply(self,purpose,cause,proof,missing,review):
+        for widget,value in ((self.pleading_purpose,purpose),(self.pleading_cause,cause),(self.pleading_proof,proof)):
+            widget.delete("1.0","end");widget.insert("1.0",value)
+        self.pleading_status.set("초안 작성 완료 · 사실·증거·법률요건을 확인한 뒤 사용하세요.")
+        if missing.strip() or review.strip():
+            messagebox.showwarning("초안 검토 필요",("[확인해야 할 사실]\n"+missing+"\n\n[제출 전 검토사항]\n"+review)[:3500])
+
+    def pleading_copy(self,widget):
+        value=widget.get("1.0","end").strip()
+        if not value:messagebox.showwarning("복사할 내용 없음","먼저 내용을 작성하거나 AI 초안을 생성하세요.");return
+        self.clipboard_clear();self.clipboard_append(value);self.pleading_status.set("선택 항목을 클립보드에 복사했습니다.")
+
+    def pleading_save(self):
+        if not self.require_case():return
+        purpose=self.pleading_purpose.get("1.0","end").strip()
+        cause=self.pleading_cause.get("1.0","end").strip()
+        proof=self.pleading_proof.get("1.0","end").strip()
+        if not any((purpose,cause,proof)):messagebox.showwarning("저장할 내용 없음","초안을 먼저 작성하세요.");return
+        with db() as c:
+            c.execute("CREATE TABLE IF NOT EXISTS pleading_drafts(id INTEGER PRIMARY KEY AUTOINCREMENT,case_id INTEGER NOT NULL,claim_purpose TEXT,claim_cause TEXT,proof_methods TEXT,updated_at TEXT DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(case_id) REFERENCES cases(id) ON DELETE CASCADE)")
+            c.execute("INSERT INTO pleading_drafts(case_id,claim_purpose,claim_cause,proof_methods) VALUES(?,?,?,?)",(self.case_id,purpose,cause,proof))
+        audit(self.username,"소장 초안 저장",f"사건 {self.case_id}","청구취지·청구원인·입증방법")
+        self.pleading_status.set("사건에 초안을 저장했습니다.")
+
+    def pleading_export(self):
+        purpose=self.pleading_purpose.get("1.0","end").strip()
+        cause=self.pleading_cause.get("1.0","end").strip()
+        proof=self.pleading_proof.get("1.0","end").strip()
+        if not any((purpose,cause,proof)):messagebox.showwarning("내보낼 내용 없음","먼저 초안을 작성하세요.");return
+        path=filedialog.asksaveasfilename(defaultextension=".docx",initialfile="소장_초안.docx",filetypes=[("Word 문서","*.docx")])
+        if not path:return
+        try:
+            from docx import Document
+            doc=Document();doc.add_heading("민사소장 초안",0)
+            doc.add_paragraph("AI 작성 보조 초안 — 제출 전 사실관계, 법률요건, 관할 및 증거를 반드시 확인하세요.")
+            for title,content in (("청구취지",purpose),("청구원인",cause),("입증방법",proof)):
+                doc.add_heading(title,level=1)
+                for line in content.splitlines():doc.add_paragraph(line)
+            doc.save(path);self.pleading_status.set("Word 초안을 저장했습니다.")
+            messagebox.showinfo("저장 완료","소장 초안을 Word 파일로 저장했습니다.")
+        except Exception as e:messagebox.showerror("Word 저장 오류",str(e))
+
+    def open_ecfs(self):
+        import webbrowser
+        webbrowser.open("https://ecfs.scourt.go.kr/")
+        self.pleading_status.set("전자소송포털을 열었습니다. 로그인과 인증은 직접 진행하세요.")
 
     def build_judgment(self):
         f=self.tabs["judgment"]
