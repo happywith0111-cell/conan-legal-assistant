@@ -671,19 +671,61 @@ class App(_TkBase):
         purpose=self.pleading_purpose.get("1.0","end").strip()
         cause=self.pleading_cause.get("1.0","end").strip()
         proof=self.pleading_proof.get("1.0","end").strip()
-        if not any((purpose,cause,proof)):messagebox.showwarning("내보낼 내용 없음","먼저 초안을 작성하세요.");return
-        path=filedialog.asksaveasfilename(defaultextension=".docx",initialfile="소장_초안.docx",filetypes=[("Word 문서","*.docx")])
+        if not any((purpose,cause,proof)):
+            messagebox.showwarning("내보낼 내용 없음","먼저 AI 소장 초안을 작성하세요.");return
+        if not self.require_case():return
+        with db() as c:
+            case=c.execute("SELECT * FROM cases WHERE id=?",(self.case_id,)).fetchone()
+            evidence=c.execute("SELECT filename,kind FROM evidence WHERE case_id=? ORDER BY id",(self.case_id,)).fetchall()
+        path=filedialog.asksaveasfilename(defaultextension=".docx",initialfile="민사소장_전체초안.docx",filetypes=[("Word 문서","*.docx")])
         if not path:return
         try:
             from docx import Document
-            doc=Document();doc.add_heading("민사소장 초안",0)
-            doc.add_paragraph("AI 작성 보조 초안 — 제출 전 사실관계, 법률요건, 관할 및 증거를 반드시 확인하세요.")
-            for title,content in (("청구취지",purpose),("청구원인",cause),("입증방법",proof)):
-                doc.add_heading(title,level=1)
-                for line in content.splitlines():doc.add_paragraph(line)
-            doc.save(path);self.pleading_status.set("Word 초안을 저장했습니다.")
-            messagebox.showinfo("저장 완료","소장 초안을 Word 파일로 저장했습니다.")
-        except Exception as e:messagebox.showerror("Word 저장 오류",str(e))
+            from docx.shared import Pt, Cm
+            from docx.enum.text import WD_ALIGN_PARAGRAPH
+            from docx.enum.section import WD_SECTION
+            doc=Document()
+            sec=doc.sections[0]
+            sec.top_margin=Cm(2.2);sec.bottom_margin=Cm(2.0);sec.left_margin=Cm(2.4);sec.right_margin=Cm(2.2)
+            normal=doc.styles["Normal"];normal.font.name="Malgun Gothic";normal.font.size=Pt(10.5)
+            normal._element.rPr.rFonts.set("{http://schemas.openxmlformats.org/wordprocessingml/2006/main}eastAsia","맑은 고딕")
+            title=doc.add_paragraph()
+            title.alignment=WD_ALIGN_PARAGRAPH.CENTER
+            run=title.add_run("소   장");run.bold=True;run.font.size=Pt(20)
+            doc.add_paragraph("※ AI 작성 보조 초안입니다. [확인 필요] 항목과 당사자 표시·관할·청구금액·이자·증거 원본을 확인한 뒤 제출하세요.")
+            doc.add_heading("사건 및 당사자",level=1)
+            doc.add_paragraph("사건명: "+str(case["title"] or "[확인 필요]"))
+            doc.add_paragraph("관할법원: "+str(case["civil_court"] or "[관할법원 확인 필요]"))
+            doc.add_paragraph("원고(채권자/피해자): "+str(case["creditor"] or "[원고 성명·명칭 확인 필요]"))
+            doc.add_paragraph("원고 주소: [주소 입력 필요]")
+            doc.add_paragraph("피고(채무자/상대방): "+str(case["debtor"] or "[피고 성명·명칭 확인 필요]"))
+            doc.add_paragraph("피고 주소: [주소 입력 필요]")
+            if case["civil_no"]:doc.add_paragraph("기존 민사 사건번호: "+str(case["civil_no"]))
+            doc.add_heading("청구취지",level=1)
+            for line in purpose.splitlines():doc.add_paragraph(line)
+            doc.add_heading("청구원인",level=1)
+            for line in cause.splitlines():doc.add_paragraph(line)
+            doc.add_heading("입증방법",level=1)
+            for line in proof.splitlines():doc.add_paragraph(line)
+            doc.add_heading("첨부서류",level=1)
+            if evidence:
+                for i,item in enumerate(evidence,1):
+                    doc.add_paragraph(f"{i}. {item['filename']}"+(f" ({item['kind']})" if item["kind"] else ""))
+            else:
+                doc.add_paragraph("[첨부할 증거자료 확인 및 등록 필요]")
+            doc.add_paragraph("")
+            doc.add_paragraph("위와 같이 청구합니다.")
+            doc.add_paragraph(date.today().strftime("%Y년 %m월 %d일"))
+            doc.add_paragraph("")
+            doc.add_paragraph("원고: "+str(case["creditor"] or "[원고 성명·명칭]")+"  (서명 또는 날인)")
+            doc.add_paragraph("")
+            doc.add_paragraph(str(case["civil_court"] or "[관할법원 확인 필요]")+" 귀중")
+            doc.save(path)
+            audit(self.username,"민사소장 Word 초안 내보내기",f"사건 {self.case_id}",Path(path).name)
+            self.pleading_status.set("소장 전체 구성 Word 초안을 저장했습니다.")
+            messagebox.showinfo("저장 완료","소장 전체 구성의 Word 초안을 저장했습니다.\n당사자 주소·관할·청구취지·증거번호 등을 확인한 뒤 사용하세요.")
+        except Exception as e:
+            messagebox.showerror("Word 저장 오류",str(e))
 
     def open_ecfs(self):
         import webbrowser
