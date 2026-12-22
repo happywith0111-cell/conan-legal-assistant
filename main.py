@@ -185,7 +185,7 @@ class App(_TkBase):
         if not self.authenticate():
             self.destroy(); return
         self.deiconify()
-        self.configure(bg="#f3f5f8")
+        self.configure(bg="#F5F7FB")
         self.setup_style(); self.build(); self.refresh_all(); self.build_floating_bubble()
         self.protocol("WM_DELETE_WINDOW", self.hide_to_bubble)
         self.last_activity=time.time()
@@ -217,7 +217,7 @@ class App(_TkBase):
             ttk.Label(win,text="비밀번호 확인").pack(anchor="w",padx=42)
             p2=ttk.Entry(win,textvariable=pw2,show="*",width=38); p2.pack(padx=42,pady=(2,10))
         status=tk.StringVar(value="최초 설정: 아이디와 10자 이상의 비밀번호를 지정하세요." if not exists else "계정 정보를 입력하세요.")
-        ttk.Label(win,textvariable=status,foreground="#475467",wraplength=360).pack(pady=5)
+        ttk.Label(win,textvariable=status,foreground="#738096",wraplength=360).pack(pady=5)
         attempts={"n":0,"until":0}
         def submit():
             username=u.get().strip(); password=pw.get()
@@ -263,7 +263,7 @@ class App(_TkBase):
         self.withdraw()
         win=tk.Toplevel(self); win.title("세션 잠금"); win.geometry("390x230")
         win.transient(self); win.grab_set()
-        ttk.Label(win,text="세션이 잠겼습니다",font=("Malgun Gothic",16,"bold")).pack(pady=(24,10))
+        ttk.Label(win,text="세션이 잠겼습니다",font=(self.ui_font,16,"bold")).pack(pady=(24,10))
         ttk.Label(win,text=f"사용자: {self.username}").pack()
         pw=tk.StringVar(); ttk.Label(win,text="비밀번호").pack(anchor="w",padx=40,pady=(14,2))
         e=ttk.Entry(win,textvariable=pw,show="*",width=38);e.pack(padx=40)
@@ -288,7 +288,7 @@ class App(_TkBase):
         tree.pack(fill="both",expand=True,padx=8,pady=8)
         with db() as c: rows=c.execute("SELECT created_at,username,action,target,detail FROM audit_log ORDER BY id DESC LIMIT 1000").fetchall()
         for r in rows: tree.insert("","end",values=tuple(r))
-        ttk.Label(win,text="활동기록은 로컬 DB에 저장됩니다. DB 파일에 직접 접근 가능한 사용자는 기록을 변경할 수 있습니다.",foreground="#9a3412").pack(anchor="w",padx=12,pady=(0,8))
+        ttk.Label(win,text="활동기록은 로컬 DB에 저장됩니다. DB 파일에 직접 접근 가능한 사용자는 기록을 변경할 수 있습니다.",foreground="#B66A16").pack(anchor="w",padx=12,pady=(0,8))
 
     def change_password(self):
         win=tk.Toplevel(self);win.title("비밀번호 변경");win.geometry("400x300");win.transient(self);win.grab_set()
@@ -342,6 +342,13 @@ class App(_TkBase):
               foreground=[("active","#FFFFFF")])
         s.configure("TEntry",padding=(10,9),fieldbackground="#FFFFFF",foreground=c["ink"],
                     bordercolor=c["line"],lightcolor=c["line"],darkcolor=c["line"])
+        s.configure("TLabelframe",background=c["surface"],bordercolor=c["line"],relief="solid")
+        s.configure("TLabelframe.Label",background=c["surface"],foreground=c["muted"],
+                    font=(self.ui_font,9,"bold"))
+        s.configure("TCheckbutton",background=c["canvas"],foreground=c["ink"],font=(self.ui_font,9))
+        s.map("TCheckbutton",background=[("active",c["canvas"])])
+        s.configure("TRadiobutton",background=c["canvas"],foreground=c["ink"],font=(self.ui_font,9))
+        s.map("TRadiobutton",background=[("active",c["canvas"])])
         s.configure("TCombobox",padding=(9,8),fieldbackground="#FFFFFF",foreground=c["ink"],
                     bordercolor=c["line"],arrowsize=14)
         s.configure("TNotebook",background=c["canvas"],borderwidth=0,tabmargins=(0,5,0,0))
@@ -443,20 +450,22 @@ class App(_TkBase):
         return t
 
     def build_dash(self):
-        f=self.tabs["dash"];ttk.Label(f,text="업무 통합 대시보드",font=("Malgun Gothic",15,"bold")).pack(anchor="w",pady=(0,10))
+        f=self.tabs["dash"]
+        ttk.Label(f,text="좋은 아침입니다",font=(self.ui_font,20,"bold")).pack(anchor="w",pady=(0,3))
+        ttk.Label(f,text="오늘 확인해야 할 사건과 일정을 한눈에 살펴보세요.",style="SubTitle.TLabel").pack(anchor="w",pady=(0,16))
         self.stats=ttk.Frame(f);self.stats.pack(fill="x");self.stat={}
         for k,l in [("all","전체 사건"),("civil","민사 사건"),("criminal","형사 포함"),("due","오늘·기한 경과"),("money","미회수 잔액")]:
             box=ttk.LabelFrame(self.stats,text=l,padding=12);box.pack(side="left",fill="both",expand=True,padx=4)
-            v=ttk.Label(box,text="0",font=("Malgun Gothic",17,"bold"));v.pack();self.stat[k]=v
+            v=ttk.Label(box,text="0",font=(self.ui_font,17,"bold"));v.pack();self.stat[k]=v
         bar=ttk.Frame(f);bar.pack(fill="x",pady=(14,5))
-        ttk.Label(bar,text="코난 업무리스트",font=("Malgun Gothic",12,"bold")).pack(side="left")
+        ttk.Label(bar,text="코난 업무리스트",font=(self.ui_font,12,"bold")).pack(side="left")
         ttk.Button(bar,text="코난이 업무 정리",command=self.ai_organize_tasks).pack(side="right")
         self.task_tree=ttk.Treeview(f,columns=("id","priority","due","case","title"),show="headings",height=7)
         for col,head,width in [("id","ID",45),("priority","우선순위",80),("due","기한",100),("case","사건",180),("title","할 일",430)]:
             self.task_tree.heading(col,text=head);self.task_tree.column(col,width=width)
         self.task_tree.pack(fill="x")
         ttk.Label(f,text="코난이 사건·일정·미완료 체크리스트를 분석해 중복 없는 업무 후보를 정리합니다.").pack(anchor="w",pady=4)
-        ttk.Label(f,text="다가오는 일정",font=("Malgun Gothic",12,"bold")).pack(anchor="w",pady=(12,6))
+        ttk.Label(f,text="다가오는 일정",font=(self.ui_font,12,"bold")).pack(anchor="w",pady=(12,6))
         self.due_tree=self.tree(f,("id","date","time","case","stage","title","reminder"),("ID","날짜","시간","사건","단계","일정","알림"),[45,110,70,210,100,350,90])
         self.due_tree.pack(fill="both",expand=True)
         ttk.Button(f,text="선택 일정 확인",command=self.open_selected_event).pack(anchor="e",pady=6)
@@ -506,7 +515,7 @@ class App(_TkBase):
         threading.Thread(target=work,daemon=True).start()
     def build_cases(self):
         f=self.tabs["cases"]
-        ttk.Label(f,text="사건 등록 및 관리",font=("Malgun Gothic",14,"bold")).pack(anchor="w",pady=(0,8))
+        ttk.Label(f,text="사건 등록 및 관리",font=(self.ui_font,14,"bold")).pack(anchor="w",pady=(0,8))
         top=ttk.Frame(f);top.pack(fill="x")
         self.cf={}
         specs=[("사건명","title"),("진행 유형","track"),("상품/거래 유형","category"),("피해 유형","incident_type"),
@@ -524,7 +533,7 @@ class App(_TkBase):
             else:w=ttk.Entry(top,width=30)
             w.grid(row=r,column=c+1,sticky="ew",padx=4,pady=4);self.cf[key]=w
         ttk.Label(top,text="사건 메모").grid(row=6,column=0,sticky="nw",padx=4,pady=4)
-        self.notes=tk.Text(top,height=3,width=95,font=("Malgun Gothic",9));self.notes.grid(row=6,column=1,columnspan=5,sticky="ew",padx=4,pady=4)
+        self.notes=tk.Text(top,height=3,width=95,font=(self.ui_font,9));self.notes.grid(row=6,column=1,columnspan=5,sticky="ew",padx=4,pady=4)
         bar=ttk.Frame(f);bar.pack(fill="x",pady=8)
         ttk.Button(bar,text="신규 저장",command=self.save_case).pack(side="left")
         ttk.Button(bar,text="선택 사건 수정",command=self.update_case).pack(side="left",padx=5)
@@ -601,7 +610,7 @@ class App(_TkBase):
 
     def build_pleading(self):
         f=self.tabs["pleading"]
-        ttk.Label(f,text="AI 소장 작성 · 전자소송 보조",font=("Malgun Gothic",15,"bold")).pack(anchor="w",pady=(0,6))
+        ttk.Label(f,text="AI 소장 작성 · 전자소송 보조",font=(self.ui_font,15,"bold")).pack(anchor="w",pady=(0,6))
         ttk.Label(f,text="선택한 사건과 등록된 증거를 바탕으로 청구취지·청구원인·입증방법 초안을 작성합니다. 생성된 문안은 반드시 사실관계와 원본 증거를 확인하세요.",wraplength=1050).pack(anchor="w")
         bar=ttk.Frame(f);bar.pack(fill="x",pady=9)
         ttk.Button(bar,text="사건자료 불러오기",command=self.pleading_load_case).pack(side="left",padx=(0,5))
@@ -620,22 +629,22 @@ class App(_TkBase):
             ttk.Label(party,text=label).grid(row=r,column=c,sticky="w",padx=4,pady=3)
             ent=ttk.Entry(party,width=48);ent.grid(row=r,column=c+1,sticky="ew",padx=4,pady=3);self.pleading_party[key]=ent
         party.columnconfigure(1,weight=1);party.columnconfigure(3,weight=1)
-        ttk.Label(f,text="청구취지",font=("Malgun Gothic",11,"bold")).pack(anchor="w",pady=(8,2))
+        ttk.Label(f,text="청구취지",font=(self.ui_font,11,"bold")).pack(anchor="w",pady=(8,2))
         self.pleading_purpose=tk.Text(f,height=6,wrap="word",font=(self.ui_font,11),undo=True)
         self.pleading_purpose.pack(fill="x")
         pbar=ttk.Frame(f);pbar.pack(fill="x",pady=3)
         ttk.Button(pbar,text="청구취지 복사",command=lambda:self.pleading_copy(self.pleading_purpose)).pack(side="left")
-        ttk.Label(f,text="청구원인",font=("Malgun Gothic",11,"bold")).pack(anchor="w",pady=(8,2))
-        self.pleading_cause=tk.Text(f,height=13,wrap="word",font=("Malgun Gothic",10),undo=True)
+        ttk.Label(f,text="청구원인",font=(self.ui_font,11,"bold")).pack(anchor="w",pady=(8,2))
+        self.pleading_cause=tk.Text(f,height=13,wrap="word",font=(self.ui_font,10),undo=True)
         self.pleading_cause.pack(fill="both",expand=True)
         cbar=ttk.Frame(f);cbar.pack(fill="x",pady=3)
         ttk.Button(cbar,text="청구원인 복사",command=lambda:self.pleading_copy(self.pleading_cause)).pack(side="left")
-        ttk.Label(f,text="입증방법·첨부서류",font=("Malgun Gothic",11,"bold")).pack(anchor="w",pady=(8,2))
-        self.pleading_proof=tk.Text(f,height=5,wrap="word",font=("Malgun Gothic",10),undo=True)
+        ttk.Label(f,text="입증방법·첨부서류",font=(self.ui_font,11,"bold")).pack(anchor="w",pady=(8,2))
+        self.pleading_proof=tk.Text(f,height=5,wrap="word",font=(self.ui_font,10),undo=True)
         self.pleading_proof.pack(fill="x")
         self.pleading_status=tk.StringVar(value="사건을 선택한 뒤 자료를 불러오세요.")
-        ttk.Label(f,textvariable=self.pleading_status,foreground="#475467").pack(anchor="w",pady=5)
-        ttk.Label(f,text="전자소송 보조: 크롬 연결 후 로그인과 작성 화면 이동은 직접 진행하세요. 코난은 청구취지·청구원인 입력 및 등록 증거 1건씩 파일 선택을 보조하고, 소장+증거 원본 ZIP을 생성합니다. 포털의 업로드·저장·전자서명·최종 제출은 직접 확인·실행해야 합니다.",foreground="#9a3412",wraplength=1050).pack(anchor="w",pady=(3,0))
+        ttk.Label(f,textvariable=self.pleading_status,foreground="#738096").pack(anchor="w",pady=5)
+        ttk.Label(f,text="전자소송 보조: 크롬 연결 후 로그인과 작성 화면 이동은 직접 진행하세요. 코난은 청구취지·청구원인 입력 및 등록 증거 1건씩 파일 선택을 보조하고, 소장+증거 원본 ZIP을 생성합니다. 포털의 업로드·저장·전자서명·최종 제출은 직접 확인·실행해야 합니다.",foreground="#B66A16",wraplength=1050).pack(anchor="w",pady=(3,0))
 
     def pleading_packet(self):
         if not self.require_case():return None
@@ -1065,7 +1074,7 @@ return {ok:actual===v,length:(actual||"").length};"""
 
     def build_judgment(self):
         f=self.tabs["judgment"]
-        ttk.Label(f,text="판결문·지급명령·공정증서 문서 분석",font=("Malgun Gothic",14,"bold")).pack(anchor="w",pady=(0,6))
+        ttk.Label(f,text="판결문·지급명령·공정증서 문서 분석",font=(self.ui_font,14,"bold")).pack(anchor="w",pady=(0,6))
         ttk.Label(f,text="문서 파일을 불러오거나 내용을 붙여넣으세요. AI가 문서 종류, 주문, 금액, 이자, 확정·집행 확인사항과 다음 절차를 정리합니다.").pack(anchor="w")
         bar=ttk.Frame(f);bar.pack(fill="x",pady=8)
         ttk.Button(bar,text="문서 불러오기",command=self.load_legal_document).pack(side="left")
@@ -1073,11 +1082,11 @@ return {ok:actual===v,length:(actual||"").length};"""
         ttk.Button(bar,text="AI 분석 실행",command=self.analyze_legal_document).pack(side="left",padx=5)
         ttk.Button(bar,text="분석 결과 Word 저장",command=self.export_document_analysis).pack(side="left",padx=5)
         self.doc_filename=tk.StringVar(value="직접 입력")
-        ttk.Label(bar,textvariable=self.doc_filename,foreground="#475467").pack(side="left",padx=10)
-        self.doc_text=tk.Text(f,wrap="word",height=14,font=("Malgun Gothic",9))
+        ttk.Label(bar,textvariable=self.doc_filename,foreground="#738096").pack(side="left",padx=10)
+        self.doc_text=tk.Text(f,wrap="word",height=14,font=(self.ui_font,9))
         self.doc_text.pack(fill="both",expand=True,pady=(4,8))
-        ttk.Label(f,text="AI 분석 결과 (절차 선택은 참고용이며, 확정증명·송달·집행문 등 원본 확인이 필요합니다.)",font=("Malgun Gothic",10,"bold")).pack(anchor="w")
-        self.doc_result=tk.Text(f,wrap="word",height=13,font=("Malgun Gothic",9))
+        ttk.Label(f,text="AI 분석 결과 (절차 선택은 참고용이며, 확정증명·송달·집행문 등 원본 확인이 필요합니다.)",font=(self.ui_font,10,"bold")).pack(anchor="w")
+        self.doc_result=tk.Text(f,wrap="word",height=13,font=(self.ui_font,9))
         self.doc_result.pack(fill="both",expand=True,pady=5)
 
     def load_legal_document(self):
@@ -1198,7 +1207,7 @@ return {ok:actual===v,length:(actual||"").length};"""
 
     def build_payments(self):
         f=self.tabs["payments"]
-        ttk.Label(f,text="채권·변제 내역 관리",font=("Malgun Gothic",14,"bold")).pack(anchor="w",pady=(0,6))
+        ttk.Label(f,text="채권·변제 내역 관리",font=(self.ui_font,14,"bold")).pack(anchor="w",pady=(0,6))
         ttk.Label(f,text="사건을 먼저 선택한 뒤 실제 입금된 금액을 날짜와 항목별로 기록하세요. 이자·비용 충당은 법적 기준에 따라 별도 검토해야 합니다.").pack(anchor="w")
         bar=ttk.Frame(f);bar.pack(fill="x",pady=10)
         self.pay_date=tk.StringVar(value=date.today().isoformat());self.pay_amount=tk.StringVar();self.pay_cat=tk.StringVar(value="원금");self.pay_memo=tk.StringVar()
@@ -1210,7 +1219,7 @@ return {ok:actual===v,length:(actual||"").length};"""
             self.pay_tree.heading(col,text=label);self.pay_tree.column(col,width=width)
         self.pay_tree.pack(fill="both",expand=True,pady=8)
         self.pay_summary=tk.StringVar(value="사건을 선택하세요.")
-        ttk.Label(f,textvariable=self.pay_summary,font=("Malgun Gothic",11,"bold")).pack(anchor="w")
+        ttk.Label(f,textvariable=self.pay_summary,font=(self.ui_font,11,"bold")).pack(anchor="w")
 
     def add_payment(self):
         if not self.require_case():return
@@ -1240,7 +1249,7 @@ return {ok:actual===v,length:(actual||"").length};"""
         self.pay_summary.set(f"등록 입금 합계 {total:,}원 | 사건 등록 피해액 {principal:,}원")
 
     def build_evidence(self):
-        f=self.tabs["evidence"];ttk.Label(f,text="증거자료 및 OCR",font=("Malgun Gothic",14,"bold")).pack(anchor="w",pady=(0,8))
+        f=self.tabs["evidence"];ttk.Label(f,text="증거자료 및 OCR",font=(self.ui_font,14,"bold")).pack(anchor="w",pady=(0,8))
         ttk.Label(f,text="사건 선택 후 파일 여러 장 첨부 또는 이미지 복사 → Ctrl+V. 원본 파일은 사건별 폴더에 보존됩니다.").pack(anchor="w")
         bar=ttk.Frame(f);bar.pack(fill="x",pady=8)
         ttk.Button(bar,text="여러 파일 첨부",command=self.attach).pack(side="left")
@@ -1252,7 +1261,7 @@ return {ok:actual===v,length:(actual||"").length};"""
         ttk.Entry(f,textvariable=self.ev_desc,width=100).pack(anchor="w",pady=4)
         self.ev_tree=self.tree(f,("id","filename","kind","description","added_at"),("ID","파일명","유형","설명","등록일"),[50,330,110,430,150])
         self.ev_tree.pack(fill="both",expand=True,pady=8)
-        self.ocr_box=tk.Text(f,height=9,wrap="word",font=("Malgun Gothic",9));self.ocr_box.pack(fill="x")
+        self.ocr_box=tk.Text(f,height=9,wrap="word",font=(self.ui_font,9));self.ocr_box.pack(fill="x")
 
     def save_evidence(self,path,kind="첨부"):
         if not self.require_case():return
@@ -1326,8 +1335,8 @@ return {ok:actual===v,length:(actual||"").length};"""
         audit(self.username,"증거 무결성 확인",f"증거 {eid}",f"actual={actual}")
 
     def build_calendar(self):
-        f=self.tabs["calendar"];ttk.Label(f,text="재판 일정·시간대별 알림",font=("Malgun Gothic",14,"bold")).pack(anchor="w",pady=(0,8))
-        ttk.Label(f,text="사건을 선택한 뒤 일정 날짜·시간과 알림 시점을 등록하세요. 프로그램이 켜져 있는 동안 Windows 알림 또는 팝업으로 알려줍니다.",foreground="#475467").pack(anchor="w")
+        f=self.tabs["calendar"];ttk.Label(f,text="재판 일정·시간대별 알림",font=(self.ui_font,14,"bold")).pack(anchor="w",pady=(0,8))
+        ttk.Label(f,text="사건을 선택한 뒤 일정 날짜·시간과 알림 시점을 등록하세요. 프로그램이 켜져 있는 동안 Windows 알림 또는 팝업으로 알려줍니다.",foreground="#738096").pack(anchor="w")
         bar=ttk.Frame(f);bar.pack(fill="x",pady=10)
         self.evdate=tk.StringVar(value=date.today().isoformat());self.evtime=tk.StringVar(value="09:00")
         self.evstage=tk.StringVar(value="민사");self.evtitle=tk.StringVar();self.evdetail=tk.StringVar();self.evrem=tk.StringVar(value="30")
@@ -1403,19 +1412,19 @@ return {ok:actual===v,length:(actual||"").length};"""
         messagebox.showwarning(title,msg)
 
     def build_review(self):
-        f=self.tabs["review"];ttk.Label(f,text="AI 법률검토 자료실",font=("Malgun Gothic",14,"bold")).pack(anchor="w",pady=(0,8))
-        ttk.Label(f,text="사건정보·일정·OCR 증거를 취합하고 OpenAI API로 법률 쟁점·절차·증거를 검토합니다.",foreground="#475467").pack(anchor="w")
+        f=self.tabs["review"];ttk.Label(f,text="AI 법률검토 자료실",font=(self.ui_font,14,"bold")).pack(anchor="w",pady=(0,8))
+        ttk.Label(f,text="사건정보·일정·OCR 증거를 취합하고 OpenAI API로 법률 쟁점·절차·증거를 검토합니다.",foreground="#738096").pack(anchor="w")
         airow=ttk.Frame(f);airow.pack(fill="x",pady=8)
         ttk.Button(airow,text="검토자료 생성",command=self.compile_review).pack(side="left")
         ttk.Button(airow,text="OpenAI AI 법률검토 실행",command=self.run_ai_review).pack(side="left",padx=6)
         ttk.Button(airow,text="API 연결 테스트",command=self.test_api).pack(side="left")
         self.ai_status=tk.StringVar(value="API 키 미설정 또는 환경변수 확인 필요")
-        ttk.Label(airow,textvariable=self.ai_status,foreground="#475467").pack(side="left",padx=12)
-        self.review=tk.Text(f,wrap="word",font=("Malgun Gothic",9));self.review.pack(fill="both",expand=True)
+        ttk.Label(airow,textvariable=self.ai_status,foreground="#738096").pack(side="left",padx=12)
+        self.review=tk.Text(f,wrap="word",font=(self.ui_font,9));self.review.pack(fill="both",expand=True)
         b=ttk.Frame(f);b.pack(fill="x",pady=6)
         ttk.Button(b,text="TXT 저장",command=self.save_review).pack(side="left")
         ttk.Button(b,text="클립보드 복사",command=self.copy_review).pack(side="left",padx=5)
-        ttk.Label(b,text="외부 API 전송 전 개인정보 익명화 권장 · API 요금 별도",foreground="#9a3412").pack(side="left",padx=12)
+        ttk.Label(b,text="외부 API 전송 전 개인정보 익명화 권장 · API 요금 별도",foreground="#B66A16").pack(side="left",padx=12)
 
 
     def build_chat(self):
@@ -1423,21 +1432,21 @@ return {ok:actual===v,length:(actual||"").length};"""
         self.chat_pending_files=[]
         self.chat_busy=False
         top=ttk.Frame(f);top.pack(fill="x",pady=(0,8))
-        ttk.Label(top,text="코난과 대화",font=("Malgun Gothic",16,"bold")).pack(side="left")
+        ttk.Label(top,text="코난 AI",font=(self.ui_font,19,"bold")).pack(side="left")
         self.chat_case_label=tk.StringVar(value="사건 미선택 · 일반 법률 업무 질문 가능")
-        ttk.Label(top,textvariable=self.chat_case_label,foreground="#475467").pack(side="left",padx=14)
+        ttk.Label(top,textvariable=self.chat_case_label,foreground="#738096").pack(side="left",padx=14)
         ttk.Button(top,text="파일 첨부",command=self.chat_attach_files).pack(side="right",padx=4)
         ttk.Button(top,text="대화 내역 새로고침",command=self.chat_load).pack(side="right",padx=4)
         ttk.Button(top,text="첨부자료로 사건 자동등록",command=self.chat_register_case_from_files).pack(side="right",padx=4)
-        ttk.Label(f,text="Enter 전송 · Shift+Enter 줄바꿈 · 이미지/파일 붙여넣기 및 드래그 앤 드롭 지원",foreground="#475467").pack(anchor="w")
+        ttk.Label(f,text="Enter 전송 · Shift+Enter 줄바꿈 · 이미지/파일 붙여넣기 및 드래그 앤 드롭 지원",foreground="#738096").pack(anchor="w")
         self.chat_view=tk.Text(f,wrap="word",font=(self.ui_font,11),state="disabled",height=25, padx=20,pady=18,bd=0,relief="flat",bg="#FFFFFF",fg="#182230",insertbackground="#315EFB",highlightthickness=1,highlightbackground="#E5EAF1")
-        self.chat_view.tag_configure("user_label",foreground="#1d4ed8",font=("Malgun Gothic",9,"bold"),justify="right",rmargin=18,spacing1=12,spacing3=3)
-        self.chat_view.tag_configure("user_bubble",foreground="#12345b",background="#dbeafe",font=(self.ui_font,11),justify="right",lmargin1=150,lmargin2=150,rmargin=18,spacing1=2,spacing3=14)
-        self.chat_view.tag_configure("assistant_label",foreground="#17345d",font=("Malgun Gothic",9,"bold"),justify="left",lmargin1=18,spacing1=12,spacing3=3)
-        self.chat_view.tag_configure("assistant_bubble",foreground="#263449",background="#ffffff",font=(self.ui_font,11),justify="left",lmargin1=18,lmargin2=18,rmargin=150,spacing1=2,spacing3=14)
+        self.chat_view.tag_configure("user_label",foreground="#1d4ed8",font=(self.ui_font,9,"bold"),justify="right",rmargin=18,spacing1=12,spacing3=3)
+        self.chat_view.tag_configure("user_bubble",foreground="#2149A6",background="#EAF1FF",font=(self.ui_font,11),justify="right",lmargin1=150,lmargin2=150,rmargin=18,spacing1=2,spacing3=14)
+        self.chat_view.tag_configure("assistant_label",foreground="#315EFB",font=(self.ui_font,9,"bold"),justify="left",lmargin1=18,spacing1=12,spacing3=3)
+        self.chat_view.tag_configure("assistant_bubble",foreground="#344054",background="#ffffff",font=(self.ui_font,11),justify="left",lmargin1=18,lmargin2=18,rmargin=150,spacing1=2,spacing3=14)
         # Dedicated scroll container: keep the message history scrollable without
         # stealing wheel events from the input box or the rest of the workspace.
-        chat_body=tk.Frame(f,bg="#f4f2ed")
+        chat_body=tk.Frame(f,bg="#F5F7FB")
         chat_body.pack(fill="both",expand=True,pady=8)
         chat_scroll=ttk.Scrollbar(chat_body,orient="vertical",command=self.chat_view.yview)
         chat_scroll.pack(side="right",fill="y")
@@ -1451,7 +1460,7 @@ return {ok:actual===v,length:(actual||"").length};"""
         self.chat_view.bind("<Home>",lambda e:(self.chat_view.yview_moveto(0),"break")[1])
         self.chat_view.bind("<End>",lambda e:(self.chat_view.yview_moveto(1),"break")[1])
         entryrow=ttk.Frame(f);entryrow.pack(fill="x")
-        self.chat_input=tk.Text(entryrow,height=4,wrap="word",font=("Malgun Gothic",10),undo=True)
+        self.chat_input=tk.Text(entryrow,height=4,wrap="word",font=(self.ui_font,10),undo=True)
         self.chat_input.pack(side="left",fill="x",expand=True,padx=(0,8))
         self.chat_input.bind("<Return>",self.chat_enter_send)
         self.chat_input.bind("<Control-v>",self.chat_paste)
@@ -1462,14 +1471,14 @@ return {ok:actual===v,length:(actual||"").length};"""
         self.chat_send_button.pack(fill="x",pady=(0,4))
         ttk.Button(actions,text="대화 초기화",command=self.chat_clear).pack(fill="x")
         self.chat_attachment_label=tk.StringVar(value="첨부된 파일 없음")
-        ttk.Label(f,textvariable=self.chat_attachment_label,foreground="#1756a9",wraplength=1000).pack(anchor="w",pady=(5,0))
+        ttk.Label(f,textvariable=self.chat_attachment_label,foreground="#315EFB",wraplength=1000).pack(anchor="w",pady=(5,0))
         if _DND_AVAILABLE:
             for widget in (self.chat_input,self.chat_view):
                 widget.drop_target_register(DND_FILES)
                 widget.dnd_bind("<<Drop>>",self.chat_drop_files)
         else:
-            ttk.Label(f,text="드래그 앤 드롭을 사용하려면 tkinterdnd2가 설치되어야 합니다.",foreground="#9a3412").pack(anchor="w")
-        ttk.Label(f,text="주의: AI 분석은 법률대리·변호사 의견을 대체하지 않습니다. 개인정보·민감정보는 필요한 범위로 익명화하세요.",foreground="#9a3412").pack(anchor="w",pady=(6,0))
+            ttk.Label(f,text="드래그 앤 드롭을 사용하려면 tkinterdnd2가 설치되어야 합니다.",foreground="#B66A16").pack(anchor="w")
+        ttk.Label(f,text="주의: AI 분석은 법률대리·변호사 의견을 대체하지 않습니다. 개인정보·민감정보는 필요한 범위로 익명화하세요.",foreground="#B66A16").pack(anchor="w",pady=(6,0))
         self.chat_load()
 
     def chat_mousewheel(self,event):
@@ -1775,19 +1784,19 @@ return {ok:actual===v,length:(actual||"").length};"""
 
     def build_workflow(self):
         f=self.tabs["workflow"]
-        ttk.Label(f,text="사건 진행 로드맵",font=("Malgun Gothic",15,"bold")).pack(anchor="w",pady=(0,4))
+        ttk.Label(f,text="사건 진행 로드맵",font=(self.ui_font,15,"bold")).pack(anchor="w",pady=(0,4))
         ttk.Label(f,text="네가 정한 순서대로 진행하되, 단계별 체크와 코난의 누락 점검으로 다음 절차를 준비합니다. 체크는 완료 확정이 아니라 사용자의 확인 기록입니다.",wraplength=1050).pack(anchor="w",pady=(0,10))
         top=ttk.Frame(f);top.pack(fill="x",pady=4)
         self.workflow_case_label=tk.StringVar(value="사건을 먼저 선택하세요")
-        ttk.Label(top,textvariable=self.workflow_case_label,font=("Malgun Gothic",10,"bold")).pack(side="left")
+        ttk.Label(top,textvariable=self.workflow_case_label,font=(self.ui_font,10,"bold")).pack(side="left")
         self.workflow_stage=tk.StringVar(value=self.WORKFLOW[0][1])
         self.workflow_combo=ttk.Combobox(top,state="readonly",width=42,textvariable=self.workflow_stage,values=[x[1] for x in self.WORKFLOW])
         self.workflow_combo.pack(side="right");self.workflow_combo.bind("<<ComboboxSelected>>",lambda e:self.workflow_refresh())
         self.workflow_progress=tk.StringVar(value="진행률: -")
-        ttk.Label(f,textvariable=self.workflow_progress,font=("Malgun Gothic",10,"bold")).pack(anchor="w",pady=6)
+        ttk.Label(f,textvariable=self.workflow_progress,font=(self.ui_font,10,"bold")).pack(anchor="w",pady=6)
         self.workflow_list=ttk.Frame(f);self.workflow_list.pack(fill="both",expand=True)
         self.workflow_hint=tk.StringVar(value="각 항목을 확인한 뒤 체크하세요.")
-        ttk.Label(f,textvariable=self.workflow_hint,foreground="#475467",wraplength=1050).pack(anchor="w",pady=8)
+        ttk.Label(f,textvariable=self.workflow_hint,foreground="#738096",wraplength=1050).pack(anchor="w",pady=8)
         row=ttk.Frame(f);row.pack(fill="x")
         ttk.Button(row,text="현재 단계 AI 누락 점검",command=self.workflow_ai_review).pack(side="left")
         ttk.Button(row,text="사건 자료 열기",command=lambda:self.select_tab("evidence")).pack(side="right")
@@ -1951,7 +1960,7 @@ return {ok:actual===v,length:(actual||"").length};"""
                     self.ai_status.set("분석 완료 · 저장 전 확인 필요")
                     win=tk.Toplevel(self); win.title("AI 사건정보 확인"); win.geometry("760x680"); win.transient(self)
                     ttk.Label(win,text="추출된 내용을 확인하고 수정한 뒤 저장하세요. 사건명과 상대방은 필수입니다.").pack(anchor="w",padx=12,pady=8)
-                    area=tk.Text(win,wrap="word",font=("Malgun Gothic",10)); area.pack(fill="both",expand=True,padx=12,pady=6)
+                    area=tk.Text(win,wrap="word",font=(self.ui_font,10)); area.pack(fill="both",expand=True,padx=12,pady=6)
                     area.insert("1.0","\n".join(k+": "+str(data[k]) for k in keys))
                     def save():
                         vals={}
@@ -2003,7 +2012,7 @@ return {ok:actual===v,length:(actual||"").length};"""
 
     def api_settings(self):
         win=tk.Toplevel(self);win.title("OpenAI API 설정");win.geometry("650x300");win.transient(self);win.grab_set()
-        ttk.Label(win,text="OpenAI API 연결",font=("Malgun Gothic",14,"bold")).pack(anchor="w",padx=16,pady=(16,8))
+        ttk.Label(win,text="OpenAI API 연결",font=(self.ui_font,14,"bold")).pack(anchor="w",padx=16,pady=(16,8))
         ttk.Label(win,text="API 키는 사건 DB에 저장하지 않습니다. Windows 자격 증명 저장소(keyring)를 우선 사용합니다. 키를 입력하지 않으면 OPENAI_API_KEY 환경변수를 확인합니다.",wraplength=600).pack(anchor="w",padx=16,pady=4)
         ttk.Label(win,text="API Key").pack(anchor="w",padx=16,pady=(12,2))
         keyvar=tk.StringVar();entry=ttk.Entry(win,textvariable=keyvar,show="*",width=76);entry.pack(padx=16,fill="x")
@@ -2140,7 +2149,7 @@ return {ok:actual===v,length:(actual||"").length};"""
 
     def build_calc(self):
         f=self.tabs["calc"]
-        ttk.Label(f,text="참고용 단리 계산기",font=("Malgun Gothic",14,"bold")).pack(anchor="w",pady=8)
+        ttk.Label(f,text="참고용 단리 계산기",font=(self.ui_font,14,"bold")).pack(anchor="w",pady=8)
         # Use a dedicated child frame for grid-managed calculator controls.
         # The tab itself uses pack for its heading, so grid must not be used on that same parent.
         body=ttk.Frame(f)
@@ -2152,7 +2161,7 @@ return {ok:actual===v,length:(actual||"").length};"""
             ttk.Entry(body,textvariable=v,width=28).grid(row=i,column=1,sticky="w",pady=6)
             self.cv[k]=v
         ttk.Button(body,text="계산",command=self.calculate).grid(row=4,column=1,sticky="w",pady=8)
-        self.calcresult=ttk.Label(body,text="결과",font=("Malgun Gothic",12,"bold"))
+        self.calcresult=ttk.Label(body,text="결과",font=(self.ui_font,12,"bold"))
         self.calcresult.grid(row=5,column=0,columnspan=3,sticky="w",pady=10)
         ttk.Label(body,text="단리·365일 참고 계산이며, 약정 문언·변제충당·초일 산입·윤년·법정 제한·집행권원 범위를 별도 확인해야 합니다.",foreground="#667085").grid(row=6,column=0,columnspan=3,sticky="w")
 
