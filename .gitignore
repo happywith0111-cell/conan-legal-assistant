@@ -1,0 +1,17 @@
+data/
+evidence/
+*.db
+*.sqlite
+*.sqlite3
+.env
+*.pem
+*.key
+secrets/
+__pycache__/
+*.py[cod]
+.build-venv/
+build/
+dist/
+release/
+installer_output/
+*.spec
