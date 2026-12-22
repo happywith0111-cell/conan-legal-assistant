@@ -1443,10 +1443,12 @@ return {ok:actual===v,length:(actual||"").length};"""
         ttk.Button(top,text="첨부자료로 사건 자동등록",command=self.chat_register_case_from_files).pack(side="right",padx=4)
         ttk.Label(f,text="자료를 첨부하고 질문하면 코난이 사건 맥락을 함께 검토합니다.  ·  Enter 전송 / Shift+Enter 줄바꿈",foreground="#81879B").pack(anchor="w",pady=(2,8))
         self.chat_view=tk.Text(f,wrap="word",font=(self.ui_font,11),state="disabled",height=25, padx=20,pady=18,bd=0,relief="flat",bg="#FFFFFF",fg="#182230",insertbackground="#635BDB",highlightthickness=1,highlightbackground="#E5EAF1")
-        self.chat_view.tag_configure("user_label",foreground="#1d4ed8",font=(self.ui_font,9,"bold"),justify="right",rmargin=18,spacing1=12,spacing3=3)
-        self.chat_view.tag_configure("user_bubble",foreground="#4E48A8",background="#F0EFFF",font=(self.ui_font,11),justify="right",lmargin1=150,lmargin2=150,rmargin=18,spacing1=2,spacing3=14)
-        self.chat_view.tag_configure("assistant_label",foreground="#635BDB",font=(self.ui_font,9,"bold"),justify="left",lmargin1=18,spacing1=12,spacing3=3)
-        self.chat_view.tag_configure("assistant_bubble",foreground="#344054",background="#ffffff",font=(self.ui_font,11),justify="left",lmargin1=18,lmargin2=18,rmargin=150,spacing1=2,spacing3=14)
+        # Keep chat text readable at every window size: align both sides left
+        # and use balanced margins so narrow windows do not squeeze text to the edge.
+        self.chat_view.tag_configure("user_label",foreground="#1d4ed8",font=(self.ui_font,9,"bold"),justify="left",lmargin1=18,lmargin2=18,rmargin=18,spacing1=12,spacing3=3)
+        self.chat_view.tag_configure("user_bubble",foreground="#4E48A8",background="#F0EFFF",font=(self.ui_font,11),justify="left",lmargin1=18,lmargin2=18,rmargin=18,spacing1=2,spacing3=14)
+        self.chat_view.tag_configure("assistant_label",foreground="#635BDB",font=(self.ui_font,9,"bold"),justify="left",lmargin1=18,lmargin2=18,rmargin=18,spacing1=12,spacing3=3)
+        self.chat_view.tag_configure("assistant_bubble",foreground="#344054",background="#ffffff",font=(self.ui_font,11),justify="left",lmargin1=18,lmargin2=18,rmargin=18,spacing1=2,spacing3=14)
         # Dedicated scroll container: keep the message history scrollable without
         # stealing wheel events from the input box or the rest of the workspace.
         chat_body=tk.Frame(f,bg="#F5F7FB")
