@@ -181,7 +181,7 @@ class App(_TkBase):
                 self.iconphoto(True, self._app_icon)
             except Exception:
                 pass
-        init_db(); self.withdraw(); self.username=None; self.case_id=None; self.current_evidence=None
+        init_db(); self.withdraw(); self.username=None; self.case_id=None; self.current_evidence=None; self.ecfs_driver=None
         if not self.authenticate():
             self.destroy(); return
         self.deiconify()
@@ -575,6 +575,8 @@ class App(_TkBase):
         ttk.Button(bar,text="AI 소장 초안 작성",command=self.pleading_generate,style="Accent.TButton").pack(side="left",padx=5)
         ttk.Button(bar,text="초안 저장",command=self.pleading_save).pack(side="left",padx=5)
         ttk.Button(bar,text="Word 내보내기",command=self.pleading_export).pack(side="left",padx=5)
+        ttk.Button(bar,text="크롬 전자소송 연결",command=self.ecfs_connect).pack(side="right",padx=5)
+        ttk.Button(bar,text="현재 화면에 소장 입력",command=self.ecfs_fill_current_page).pack(side="right",padx=5)
         ttk.Button(bar,text="전자소송포털 열기",command=self.open_ecfs).pack(side="right",padx=5)
         ttk.Label(f,text="청구취지",font=("Malgun Gothic",11,"bold")).pack(anchor="w",pady=(8,2))
         self.pleading_purpose=tk.Text(f,height=6,wrap="word",font=("Malgun Gothic",10),undo=True)
@@ -726,6 +728,124 @@ class App(_TkBase):
             messagebox.showinfo("저장 완료","소장 전체 구성의 Word 초안을 저장했습니다.\n당사자 주소·관할·청구취지·증거번호 등을 확인한 뒤 사용하세요.")
         except Exception as e:
             messagebox.showerror("Word 저장 오류",str(e))
+
+    def ecfs_connect(self):
+        if self.ecfs_driver is not None:
+            try:
+                self.ecfs_driver.current_url
+                self.ecfs_driver.get("https://ecfs.scourt.go.kr/")
+                self.pleading_status.set("전자소송 크롬이 이미 연결되어 있습니다.")
+                return
+            except Exception:
+                self.ecfs_driver=None
+        self.pleading_status.set("전자소송용 크롬을 실행하고 있습니다...")
+        def work():
+            try:
+                from selenium import webdriver
+                from selenium.webdriver.chrome.options import Options
+                options=Options()
+                options.add_argument("--start-maximized")
+                options.add_argument("--disable-notifications")
+                driver=webdriver.Chrome(options=options)
+                driver.get("https://ecfs.scourt.go.kr/")
+                self.ecfs_driver=driver
+                self.after(0,lambda:self.pleading_status.set("크롬 연결 완료 · 로그인과 소장 작성 화면 이동은 직접 진행하세요."))
+            except Exception as e:
+                msg=str(e)[:1200]
+                self.after(0,lambda:(self.pleading_status.set("크롬 연결 실패"),messagebox.showerror("전자소송 연결 오류","Chrome 설치 여부와 인터넷 연결을 확인하세요.\n"+msg)))
+        threading.Thread(target=work,daemon=True).start()
+
+    def ecfs_fill_current_page(self):
+        if not self.require_case():return
+        if not self.ecfs_driver:
+            messagebox.showwarning("브라우저 미연결","먼저 '크롬 전자소송 연결'을 누르세요.");return
+        purpose=self.pleading_purpose.get("1.0","end").strip()
+        cause=self.pleading_cause.get("1.0","end").strip()
+        if not purpose or not cause:
+            messagebox.showwarning("소장 내용 부족","청구취지와 청구원인을 먼저 작성하세요.");return
+        if not messagebox.askyesno("전자소송 입력 확인","현재 크롬 화면에서 청구취지·청구원인 입력란을 찾아 문안을 입력합니다.\n로그인·인증·제출 버튼은 누르지 않습니다. 계속할까요?"):return
+        self.pleading_status.set("현재 전자소송 화면의 입력란을 분석하고 있습니다...")
+        def work():
+            try:
+                driver=self.ecfs_driver
+                driver.switch_to.default_content()
+                frame_count=len(driver.find_elements("tag name","iframe"))
+                frames=[None]+list(range(frame_count))
+                script="""const nodes=[...document.querySelectorAll('textarea,input,[contenteditable="true"],[role="textbox"]')];
+return nodes.map((e,i)=>{
+ const visible=!!(e.offsetWidth||e.offsetHeight||e.getClientRects().length);
+ const labels=[...(e.labels||[])].map(x=>x.innerText||x.textContent||"").join(" ");
+ const parent=(e.parentElement?.innerText||"").slice(0,180);
+ const hint=[labels,e.getAttribute("aria-label"),e.getAttribute("placeholder"),e.getAttribute("title"),e.getAttribute("name"),e.id,parent].filter(Boolean).join(" ");
+ const h=hint.replace(/\\s+/g," ").trim();
+ let key="";
+ if(/청구\\s*취지/.test(h))key="claim_purpose";
+ else if(/청구\\s*원인/.test(h))key="claim_cause";
+ return {index:i,visible,tag:e.tagName,hint:h.slice(0,220),key};
+}).filter(x=>x.visible&&x.key);"""
+                matches={}
+                for frame in frames:
+                    try:
+                        driver.switch_to.default_content()
+                        if frame is not None:driver.switch_to.frame(driver.find_elements("tag name","iframe")[frame])
+                        found=driver.execute_script(script) or []
+                        for item in found:
+                            if item["key"] not in matches:
+                                matches[item["key"]]={"frame":frame,"index":item["index"],"hint":item["hint"]}
+                    except Exception:pass
+                driver.switch_to.default_content()
+                if "claim_purpose" not in matches or "claim_cause" not in matches:
+                    raise RuntimeError("청구취지와 청구원인 입력란을 모두 찾지 못했습니다. 전자소송의 소장 작성 단계로 이동했는지 확인하세요.")
+                preview="청구취지 → "+matches["claim_purpose"]["hint"]+"\\n청구원인 → "+matches["claim_cause"]["hint"]
+                self.after(0,lambda:self._ecfs_confirm_fill(matches,preview,purpose,cause))
+            except Exception as e:
+                msg=str(e)[:1500]
+                self.after(0,lambda:(self.pleading_status.set("입력란 탐색 중단"),messagebox.showwarning("전자소송 입력란 확인",msg)))
+        threading.Thread(target=work,daemon=True).start()
+
+    def _ecfs_confirm_fill(self,matches,preview,purpose,cause):
+        if not messagebox.askyesno("입력란 확인","다음 입력란에 문안을 넣습니다.\\n\\n"+preview+"\\n\\n입력란이 맞는지 확인한 뒤 진행하세요."):
+            self.pleading_status.set("사용자가 입력을 취소했습니다.");return
+        self.pleading_status.set("소장 문안을 입력하고 결과를 확인하고 있습니다...")
+        def work():
+            try:
+                driver=self.ecfs_driver
+                values={"claim_purpose":purpose,"claim_cause":cause}
+                result={}
+                js="""const e=[...document.querySelectorAll('textarea,input,[contenteditable="true"],[role="textbox"]')][arguments[0]];
+if(!e)return {ok:false,reason:"요소가 사라졌습니다."};
+const v=arguments[1];e.focus();
+if(e.isContentEditable)e.textContent=v;
+else{
+ const proto=e.tagName==="TEXTAREA"?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;
+ const setter=Object.getOwnPropertyDescriptor(proto,"value")?.set;
+ if(setter)setter.call(e,v);else e.value=v;
+}
+e.dispatchEvent(new Event("input",{bubbles:true}));
+e.dispatchEvent(new Event("change",{bubbles:true}));
+const actual=e.isContentEditable?e.textContent:e.value;
+return {ok:actual===v,length:(actual||"").length};"""
+                for key,item in matches.items():
+                    driver.switch_to.default_content()
+                    if item["frame"] is not None:
+                        driver.switch_to.frame(driver.find_elements("tag name","iframe")[item["frame"]])
+                    result[key]=driver.execute_script(js,item["index"],values[key])
+                driver.switch_to.default_content()
+                if not all(x and x.get("ok") for x in result.values()):
+                    raise RuntimeError("일부 입력란의 입력값 확인에 실패했습니다. 포털 화면에서 직접 확인하세요.")
+                self.after(0,lambda:self.pleading_status.set("청구취지·청구원인 입력 완료 · 화면 내용을 확인한 뒤 다음 단계는 직접 진행하세요."))
+                audit(self.username,"전자소송 소장 문안 자동 입력",f"사건 {self.case_id}","청구취지·청구원인 입력 성공")
+            except Exception as e:
+                msg=str(e)[:1500]
+                self.after(0,lambda:(self.pleading_status.set("자동 입력 결과 확인 필요"),messagebox.showwarning("전자소송 입력 확인",msg)))
+        threading.Thread(target=work,daemon=True).start()
+
+    def ecfs_disconnect(self):
+        if self.ecfs_driver:
+            try:self.ecfs_driver.quit()
+            except Exception:pass
+            self.ecfs_driver=None
+            self.pleading_status.set("전자소송 크롬 연결을 종료했습니다.")
 
     def open_ecfs(self):
         import webbrowser
