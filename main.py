@@ -1007,18 +1007,19 @@ class App(_TkBase):
         self._bubble = bubble
         bubble.overrideredirect(True)
         bubble.attributes("-topmost", True)
-        bubble.configure(bg="#174ea6")
-        bubble.geometry("62x62+40+220")
-        shell = tk.Frame(bubble, bg="#174ea6", bd=0, highlightthickness=2, highlightbackground="#ffffff")
+        bubble.configure(bg="#f4f2ed")
+        bubble.geometry("76x76+40+220")
+        # Circular floating launcher with the full brand name.
+        shell = tk.Canvas(bubble, width=76, height=76, bg="#f4f2ed",
+                          bd=0, highlightthickness=0, cursor="hand2")
         shell.pack(fill="both", expand=True)
-        btn = tk.Button(shell, text="코", command=self.show_from_bubble,
-                        bg="#174ea6", fg="#ffffff", activebackground="#245fbd",
-                        activeforeground="#ffffff", font=("Malgun Gothic", 19, "bold"),
-                        bd=0, relief="flat", cursor="hand2")
-        btn.pack(fill="both", expand=True)
-        for widget in (bubble, shell, btn):
+        shell.create_oval(5, 5, 71, 71, fill="#14233d", outline="#c9ad70", width=2)
+        shell.create_text(38, 38, text="코난", fill="#fffdf8",
+                          font=("Malgun Gothic", 15, "bold"))
+        for widget in (bubble, shell):
             widget.bind("<ButtonPress-1>", self.bubble_drag_start)
             widget.bind("<B1-Motion>", self.bubble_drag_move)
+            widget.bind("<ButtonRelease-1>", self.minimize_from_bubble)
             widget.bind("<Double-Button-1>", lambda e: self.show_from_bubble())
             widget.bind("<Button-3>", self.show_bubble_menu)
         self._bubble_drag = {"x": 0, "y": 0}
@@ -1056,6 +1057,18 @@ class App(_TkBase):
             self._bubble.lift()
         else:
             self.destroy()
+
+    def minimize_from_bubble(self, event=None):
+        # Keep the launcher visible while minimizing the main application to
+        # the Windows taskbar (rather than hiding the app in the background).
+        if getattr(self, "_bubble_drag", None):
+            dx = abs((event.x_root if event else self._bubble.winfo_x()) -
+                     (self._bubble.winfo_x() + self._bubble_drag["x"]))
+            dy = abs((event.y_root if event else self._bubble.winfo_y()) -
+                     (self._bubble.winfo_y() + self._bubble_drag["y"]))
+            if dx > 5 or dy > 5:
+                return
+        self.iconify()
 
     def show_from_bubble(self):
         self.deiconify()
