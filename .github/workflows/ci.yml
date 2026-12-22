@@ -29,3 +29,16 @@ jobs:
       - name: Build Windows application bundle
         shell: cmd
         run: build_windows.bat
+      - name: Install Inno Setup
+        run: choco install innosetup --yes --no-progress
+      - name: Build Windows installer
+        shell: cmd
+        run: |
+          if not exist installer_output mkdir installer_output
+          "%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe" ConanSetup.iss
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: ConanLegalAssistant-v2.4.0-Windows-Installer
+          path: installer_output/ConanLegalAssistant_Setup_v2.4.0.exe
+          if-no-files-found: error
