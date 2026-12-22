@@ -14,7 +14,7 @@ except Exception:
     DND_FILES = None
     _DND_AVAILABLE = False
 
-APP_VERSION = "2.2.1"
+APP_VERSION = "2.2.2"
 BASE=Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
 # Installed builds keep user records outside the replaceable application directory.
 if getattr(sys, "frozen", False):
@@ -29,7 +29,8 @@ else:
 EVIDENCE=DATA/"evidence"; DB_PATH=DATA/"ac_legal_manager.db"
 UPDATE_CONFIG = BASE / "update_config.json"
 IDLE_LOCK_SECONDS=15*60
-DATA.mkdir(exist_ok=True); EVIDENCE.mkdir(exist_ok=True)
+DATA.mkdir(parents=True, exist_ok=True)
+EVIDENCE.mkdir(parents=True, exist_ok=True)
 
 def db():
     c=sqlite3.connect(DB_PATH); c.row_factory=sqlite3.Row; c.execute("PRAGMA foreign_keys=ON"); return c
