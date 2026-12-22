@@ -4,7 +4,7 @@ import os, sys, sqlite3, shutil, re, subprocess, zipfile, threading, hashlib, hm
 from pathlib import Path
 from datetime import date, datetime, timedelta
 import tkinter as tk
-from tkinter import ttk, filedialog, messagebox
+from tkinter import ttk, filedialog, messagebox, simpledialog
 try:
     from tkinterdnd2 import TkinterDnD, DND_FILES
     _TkBase = TkinterDnD.Tk
@@ -578,6 +578,7 @@ class App(_TkBase):
         ttk.Button(bar,text="소장+증거 제출묶음 만들기",command=self.pleading_export_packet).pack(side="left",padx=5)
         ttk.Button(bar,text="크롬 전자소송 연결",command=self.ecfs_connect).pack(side="right",padx=5)
         ttk.Button(bar,text="현재 화면에 소장 입력",command=self.ecfs_fill_current_page).pack(side="right",padx=5)
+        ttk.Button(bar,text="현재 화면에 증거 첨부",command=self.ecfs_attach_evidence).pack(side="right",padx=5)
         ttk.Button(bar,text="전자소송포털 열기",command=self.open_ecfs).pack(side="right",padx=5)
         party=ttk.LabelFrame(f,text="당사자 정보 · 제출 전 확인",padding=8);party.pack(fill="x",pady=(4,5))
         self.pleading_party={}
@@ -944,6 +945,76 @@ return {ok:actual===v,length:(actual||"").length};"""
             except Exception as e:
                 msg=str(e)[:1500]
                 self.after(0,lambda:(self.pleading_status.set("자동 입력 결과 확인 필요"),messagebox.showwarning("전자소송 입력 확인",msg)))
+        threading.Thread(target=work,daemon=True).start()
+
+    def ecfs_attach_evidence(self):
+        if not self.require_case():return
+        if not self.ecfs_driver:
+            messagebox.showwarning("브라우저 미연결","먼저 '크롬 전자소송 연결'을 누르세요.");return
+        with db() as c:
+            rows=c.execute("SELECT id,filename,kind,stored_path,sha256 FROM evidence WHERE case_id=? ORDER BY id",(self.case_id,)).fetchall()
+        valid=[dict(x) for x in rows if Path(x["stored_path"]).is_file()]
+        if not valid:
+            messagebox.showwarning("등록 증거 없음","현재 사건에 첨부된 증거 파일이 없습니다. 증거·OCR 탭에서 먼저 등록하세요.");return
+        listing="\n".join(f'{x["id"]}. {x["filename"]} [{x["kind"] or "첨부"}]' for x in valid)
+        evidence_id=simpledialog.askinteger("첨부할 증거 선택","전자소송 화면에 첨부할 증거의 ID를 입력하세요.\n\n"+listing,parent=self,minvalue=1)
+        if evidence_id is None:return
+        item=next((x for x in valid if x["id"]==evidence_id),None)
+        if not item:
+            messagebox.showwarning("증거 ID 확인","목록에 있는 ID를 입력하세요.");return
+        try:
+            if item["sha256"] and file_sha256(item["stored_path"])!=item["sha256"]:
+                messagebox.showerror("증거 무결성 오류","등록 당시 해시와 현재 파일이 다릅니다. 변조 또는 파일 변경 여부를 확인하세요.");return
+        except Exception as e:
+            messagebox.showerror("파일 확인 오류",str(e));return
+        if not messagebox.askyesno("증거 첨부 확인",f'다음 파일을 현재 전자소송 화면의 파일 선택란에 지정합니다.\n\n{item["filename"]}\n\n업로드/등록 버튼은 자동으로 누르지 않습니다. 계속할까요?'):return
+        self.pleading_status.set("전자소송 화면의 파일 선택란을 확인하고 있습니다...")
+        def work():
+            try:
+                driver=self.ecfs_driver
+                driver.switch_to.default_content()
+                frames=[None]+list(range(len(driver.find_elements("tag name","iframe"))))
+                candidates=[]
+                for frame in frames:
+                    try:
+                        driver.switch_to.default_content()
+                        if frame is not None:driver.switch_to.frame(driver.find_elements("tag name","iframe")[frame])
+                        found=driver.execute_script("""return [...document.querySelectorAll('input[type="file"]')].map((e,i)=>({index:i,accept:e.accept||"",multiple:e.multiple,visible:!!(e.offsetWidth||e.offsetHeight||e.getClientRects().length),parent:(e.parentElement?.innerText||"").slice(0,160)}));""") or []
+                        for x in found:
+                            candidates.append({"frame":frame,"index":x["index"],"accept":x["accept"],"multiple":x["multiple"],"visible":x["visible"],"parent":x["parent"]})
+                    except Exception:pass
+                driver.switch_to.default_content()
+                if not candidates:raise RuntimeError("현재 화면에서 파일 선택란(input[type=file])을 찾지 못했습니다. 전자소송의 증거 첨부 단계로 이동했는지 확인하세요.")
+                self.after(0,lambda:self._ecfs_confirm_evidence_upload(candidates,item))
+            except Exception as e:
+                msg=str(e)[:1200]
+                self.after(0,lambda:(self.pleading_status.set("증거 첨부란 탐색 중단"),messagebox.showwarning("증거 첨부란 확인",msg)))
+        threading.Thread(target=work,daemon=True).start()
+
+    def _ecfs_confirm_evidence_upload(self,candidates,item):
+        options="\n".join(f'{i+1}. {"화면 표시" if x["visible"] else "숨김"} · accept={x["accept"] or "제한 없음"} · {x["parent"]}' for i,x in enumerate(candidates))
+        choice=simpledialog.askinteger("파일 선택란 선택","현재 화면에서 파일을 받을 입력란 번호를 선택하세요.\n\n"+options,parent=self,minvalue=1,maxvalue=len(candidates))
+        if choice is None:return
+        target=candidates[choice-1]
+        if not messagebox.askyesno("증거 파일 지정 확인",f'선택한 파일 입력란에 다음 파일을 지정합니다.\n\n{item["filename"]}\n\n전자소송 화면에서 파일이 선택되었는지 직접 확인하세요. 업로드/등록/제출은 직접 누르세요.'):
+            return
+        self.pleading_status.set("증거 파일을 선택란에 지정하고 있습니다...")
+        def work():
+            try:
+                driver=self.ecfs_driver
+                driver.switch_to.default_content()
+                if target["frame"] is not None:driver.switch_to.frame(driver.find_elements("tag name","iframe")[target["frame"]])
+                elements=driver.find_elements("css selector",'input[type="file"]')
+                if target["index"]>=len(elements):raise RuntimeError("파일 선택란이 화면에서 변경되었습니다. 다시 시도하세요.")
+                elements[target["index"]].send_keys(str(Path(item["stored_path"]).resolve()))
+                self.after(0,lambda:self.pleading_status.set("증거 파일 선택 완료 · 포털에서 파일명과 업로드 결과를 확인한 뒤 직접 등록하세요."))
+                audit(self.username,"전자소송 증거 파일 선택",f"사건 {self.case_id}",item["filename"])
+            except Exception as e:
+                msg=str(e)[:1200]
+                self.after(0,lambda:(self.pleading_status.set("증거 파일 선택 실패"),messagebox.showwarning("증거 파일 선택 오류",msg)))
+            finally:
+                try:self.ecfs_driver.switch_to.default_content()
+                except Exception:pass
         threading.Thread(target=work,daemon=True).start()
 
     def ecfs_disconnect(self):
