@@ -14,7 +14,7 @@ except Exception:
     DND_FILES = None
     _DND_AVAILABLE = False
 
-APP_VERSION = "2.4.0"
+APP_VERSION = "2.4.2"
 BASE=Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
 # Installed builds keep user records outside the replaceable application directory.
 if getattr(sys, "frozen", False):
@@ -1445,10 +1445,10 @@ return {ok:actual===v,length:(actual||"").length};"""
         self.chat_view=tk.Text(f,wrap="word",font=(self.ui_font,11),state="disabled",height=25, padx=20,pady=18,bd=0,relief="flat",bg="#FFFFFF",fg="#182230",insertbackground="#635BDB",highlightthickness=1,highlightbackground="#E5EAF1")
         # Keep chat text readable at every window size: align both sides left
         # and use balanced margins so narrow windows do not squeeze text to the edge.
-        self.chat_view.tag_configure("user_label",foreground="#1d4ed8",font=(self.ui_font,9,"bold"),justify="left",lmargin1=18,lmargin2=18,rmargin=18,spacing1=12,spacing3=3)
-        self.chat_view.tag_configure("user_bubble",foreground="#4E48A8",background="#F0EFFF",font=(self.ui_font,11),justify="left",lmargin1=18,lmargin2=18,rmargin=18,spacing1=2,spacing3=14)
-        self.chat_view.tag_configure("assistant_label",foreground="#635BDB",font=(self.ui_font,9,"bold"),justify="left",lmargin1=18,lmargin2=18,rmargin=18,spacing1=12,spacing3=3)
-        self.chat_view.tag_configure("assistant_bubble",foreground="#344054",background="#ffffff",font=(self.ui_font,11),justify="left",lmargin1=18,lmargin2=18,rmargin=18,spacing1=2,spacing3=14)
+        self.chat_view.tag_configure("user_label",foreground="#315EFB",font=(self.ui_font,9,"bold"),justify="left",lmargin1=18,lmargin2=18,rmargin=18,spacing1=14,spacing3=4)
+        self.chat_view.tag_configure("user_bubble",foreground="#27345B",background="#E9EDFF",font=(self.ui_font,11),justify="left",lmargin1=18,lmargin2=18,rmargin=18,spacing1=4,spacing3=16)
+        self.chat_view.tag_configure("assistant_label",foreground="#635BDB",font=(self.ui_font,9,"bold"),justify="left",lmargin1=18,lmargin2=18,rmargin=18,spacing1=14,spacing3=4)
+        self.chat_view.tag_configure("assistant_bubble",foreground="#253044",background="#FFFFFF",font=(self.ui_font,11),justify="left",lmargin1=18,lmargin2=18,rmargin=18,spacing1=4,spacing3=16)
         # Dedicated scroll container: keep the message history scrollable without
         # stealing wheel events from the input box or the rest of the workspace.
         chat_body=tk.Frame(f,bg="#F5F7FB")
@@ -1559,7 +1559,7 @@ return {ok:actual===v,length:(actual||"").length};"""
 
     def chat_stream_start(self):
         self.chat_view.configure(state="normal")
-        self.chat_view.insert("end","코난  ·  AI 법률 비서  "+datetime.now().strftime("%H:%M")+"\\n","assistant_label")
+        self.chat_view.insert("end","코난  ·  AI 법률 비서  "+datetime.now().strftime("%H:%M")+"\n","assistant_label")
         self.chat_view.configure(state="disabled")
 
     def chat_stream_delta(self,chunk):
@@ -1569,7 +1569,7 @@ return {ok:actual===v,length:(actual||"").length};"""
 
     def chat_stream_finish(self):
         self.chat_view.configure(state="normal")
-        self.chat_view.insert("end","\\n","assistant_bubble")
+        self.chat_view.insert("end","\n","assistant_bubble")
         self.chat_view.configure(state="disabled");self.chat_view.see("end")
 
     def chat_append(self, role, content):
