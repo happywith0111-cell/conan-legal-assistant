@@ -4,7 +4,7 @@ import zipfile, hashlib, json
 
 OWNER = "happywith0111-cell"
 REPO = "conan-legal-assistant"
-VERSION = os.environ.get("CONAN_VERSION", "2.4.3")
+VERSION = os.environ.get("CONAN_VERSION", "2.4.4")
 APP = Path("dist") / "법률친구 코난"
 OUT = Path("release")
 OUT.mkdir(exist_ok=True)
