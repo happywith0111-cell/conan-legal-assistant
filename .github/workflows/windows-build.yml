@@ -37,8 +37,13 @@ jobs:
       - name: Build installer
         shell: pwsh
         run: |
+          $source = Get-Content "main.py" -Raw
+          if ($source -notmatch 'APP_VERSION\s*=\s*"([^"]+)"') { throw "APP_VERSION not found in main.py" }
+          $version = $Matches[1]
           $iscc = "${env:ProgramFiles(x86)}\\Inno Setup 6\\ISCC.exe"
           if (!(Test-Path $iscc)) { throw "Inno Setup compiler not found: $iscc" }
-          & $iscc "ConanSetup.iss"
+          & $iscc "/DMyAppVersion=$version" "ConanSetup.iss"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if (!(Test-Path "installer_output/ConanLegalAssistant_Setup_v2.4.0.exe")) { throw "Installer output missing" }
+          $installer = "installer_output/ConanLegalAssistant_Setup_v$version.exe"
+          if (!(Test-Path $installer)) { throw "Installer output missing: $installer" }
+          Write-Host "Verified installer: $installer"
