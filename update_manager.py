@@ -15,7 +15,7 @@ from tkinter import messagebox
 
 
 def _version(value):
-    nums = [int(x) for x in re.findall(r"\\d+", str(value))[:4]]
+    nums = [int(x) for x in re.findall(r"\d+", str(value))[:4]]
     return tuple((nums + [0, 0, 0, 0])[:4])
 
 
@@ -52,7 +52,7 @@ def check_and_stage_update(root, current_version, app_dir, data_dir):
             def confirm():
                 if not messagebox.askyesno(
                     "코난 업데이트",
-                    f"새 버전 v{version}이 있습니다.\\n\\n현재 버전: v{current_version}\\n새 버전: v{version}\\n\\n업데이트를 다운로드하고 설치할까요?\\n사건 DB와 첨부자료는 별도 데이터 폴더에 보존됩니다."
+                    f"새 버전 v{version}이 있습니다.\n\n현재 버전: v{current_version}\n새 버전: v{version}\n\n업데이트를 다운로드하고 설치할까요?\n사건 DB와 첨부자료는 별도 데이터 폴더에 보존됩니다."
                 ):
                     return
                 threading.Thread(target=download_and_apply, args=(version, url, digest), daemon=True).start()
@@ -110,7 +110,7 @@ def check_and_stage_update(root, current_version, app_dir, data_dir):
                 f"Remove-Item -LiteralPath {quote(archive)} -Force -ErrorAction SilentlyContinue",
                 f"Remove-Item -LiteralPath {quote(stage)} -Recurse -Force -ErrorAction SilentlyContinue",
             ]
-            script.write_text("\\n".join(lines), encoding="utf-8-sig")
+            script.write_text("\n".join(lines), encoding="utf-8-sig")
             subprocess.Popen(
                 ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script)],
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
