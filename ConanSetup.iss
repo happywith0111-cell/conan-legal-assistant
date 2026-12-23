@@ -1,6 +1,6 @@
 #define MyAppName "법률친구 코난"
 #ifndef MyAppVersion
-#define MyAppVersion "2.4.2"
+#define MyAppVersion "2.4.3"
 #endif
 #define MyAppExeName "법률친구 코난.exe"
 [Setup]
