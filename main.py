@@ -339,10 +339,10 @@ class App(_TkBase):
         s.configure("TLabel",background=c["canvas"],foreground=c["ink"],font=(self.ui_font,10))
         s.configure("Title.TLabel",background=c["canvas"],foreground=c["ink"],font=(self.ui_font,23,"bold"))
         s.configure("SubTitle.TLabel",background=c["canvas"],foreground=c["muted"],font=(self.ui_font,9))
-        s.configure("TButton",font=(self.ui_font,9,"bold"),padding=(13,9),background="#172033",
-                    foreground="#344054",bordercolor=c["line"],lightcolor=c["line"],darkcolor=c["line"],relief="flat")
-        s.map("TButton",background=[("active","#F0F4FA"),("pressed","#E7EDF6")],
-              foreground=[("disabled","#AAB3C0")],bordercolor=[("focus",c["blue"])])
+        s.configure("TButton",font=(self.ui_font,9,"bold"),padding=(13,9),background=c["surface"],
+                    foreground=c["ink"],bordercolor=c["line"],lightcolor=c["surface"],darkcolor=c["surface"],relief="flat")
+        s.map("TButton",background=[("active",c["blue_soft"]),("pressed",c["blue_dark"])],
+              foreground=[("disabled",c["muted"]),("active",c["ink"])],bordercolor=[("focus",c["blue"])])
         s.configure("Accent.TButton",font=(self.ui_font,10,"bold"),padding=(16,10),
                     background=c["blue"],foreground="#FFFFFF",bordercolor=c["blue"],relief="flat")
         s.map("Accent.TButton",background=[("active",c["blue_dark"]),("pressed",c["blue_dark"])],
@@ -360,14 +360,14 @@ class App(_TkBase):
                     bordercolor=c["line"],arrowsize=14)
         s.configure("TNotebook",background=c["canvas"],borderwidth=0,tabmargins=(0,5,0,0))
         s.configure("TNotebook.Tab",font=(self.ui_font,9,"bold"),padding=(14,10),
-                    background="#EDF1F7",foreground=c["muted"])
-        s.map("TNotebook.Tab",background=[("selected","#FFFFFF"),("active","#E7EEFA")],
-              foreground=[("selected",c["blue"]),("active",c["ink"])])
-        s.configure("Treeview",rowheight=38,font=(self.ui_font,9),background="#172033",
-                    fieldbackground="#172033",foreground="#263445",bordercolor=c["line"],borderwidth=1)
-        s.configure("Treeview.Heading",font=(self.ui_font,9,"bold"),background="#F2F5F9",
-                    foreground="#536174",padding=(10,11),relief="flat")
-        s.map("Treeview",background=[("selected","#E8F0FF")],foreground=[("selected","#2149A6")])
+                    background=c["surface"],foreground=c["muted"],borderwidth=0)
+        s.map("TNotebook.Tab",background=[("selected",c["blue_soft"]),("active","#263653")],
+              foreground=[("selected","#FFFFFF"),("active",c["ink"])])
+        s.configure("Treeview",rowheight=38,font=(self.ui_font,9),background=c["surface"],
+                    fieldbackground=c["surface"],foreground=c["ink"],bordercolor=c["line"],borderwidth=0)
+        s.configure("Treeview.Heading",font=(self.ui_font,9,"bold"),background="#202D43",
+                    foreground="#DCE6F5",padding=(10,11),relief="flat")
+        s.map("Treeview",background=[("selected",c["blue_soft"])],foreground=[("selected","#FFFFFF")])
         s.configure("Vertical.TScrollbar",background="#DCE3ED",troughcolor=c["canvas"],
                     bordercolor=c["canvas"],arrowsize=12)
         s.layout("Hidden.TNotebook.Tab",[])
