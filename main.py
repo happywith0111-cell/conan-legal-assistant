@@ -685,7 +685,65 @@ class App(_TkBase):
         self.pleading_proof.pack(fill="x")
         self.pleading_status=tk.StringVar(value="사건을 선택한 뒤 자료를 불러오세요.")
         ttk.Label(f,textvariable=self.pleading_status,foreground="#738096").pack(anchor="w",pady=5)
-        ttk.Label(f,text="전자소송 보조: 크롬 연결 후 로그인과 작성 화면 이동은 직접 진행하세요. 코난은 청구취지·청구원인 입력 및 등록 증거 1건씩 파일 선택을 보조하고, 소장+증거 원본 ZIP을 생성합니다. 포털의 업로드·저장·전자서명·최종 제출은 직접 확인·실행해야 합니다.",foreground="#B66A16",wraplength=1050).pack(anchor="w",pady=(3,0))
+        ttk.Label(f,text="전자소송 보조: 로그인·인증은 직접 진행합니다. 코난은 현재 화면에서 확인 가능한 당사자·청구취지·청구원인 입력과 증거 파일 선택을 보조합니다. 업로드·저장·전자서명·비용 납부·최종 제출은 직접 확인하고 실행해야 합니다.",foreground="#B66A16",wraplength=1050).pack(anchor="w",pady=(3,0))
+        fee=ttk.LabelFrame(f,text="인지액·송달료 최종 확인 (포털 표시 금액 입력)",padding=8)
+        fee.pack(fill="x",pady=(8,3))
+        self.pleading_fee_vars={"stamp":tk.StringVar(),"service":tk.StringVar()}
+        ttk.Label(fee,text="인지액").grid(row=0,column=0,sticky="w",padx=4)
+        ttk.Entry(fee,textvariable=self.pleading_fee_vars["stamp"],width=18).grid(row=0,column=1,sticky="w",padx=4)
+        ttk.Label(fee,text="송달료").grid(row=0,column=2,sticky="w",padx=4)
+        ttk.Entry(fee,textvariable=self.pleading_fee_vars["service"],width=18).grid(row=0,column=3,sticky="w",padx=4)
+        ttk.Button(fee,text="납부 전 최종점검",command=self.pleading_final_review).grid(row=0,column=4,padx=8)
+        ttk.Label(fee,text="금액은 포털이 산정한 값을 그대로 입력하세요. 코난은 납부하지 않습니다.",foreground="#738096").grid(row=1,column=0,columnspan=5,sticky="w",padx=4,pady=(5,0))
+
+    def pleading_final_review(self):
+        if not self.require_case():return
+        purpose=self.pleading_purpose.get("1.0","end").strip()
+        cause=self.pleading_cause.get("1.0","end").strip()
+        proof=self.pleading_proof.get("1.0","end").strip()
+        parties={k:w.get().strip() for k,w in self.pleading_party.items()}
+        with db() as c:
+            rows=c.execute("SELECT id,filename,stored_path,sha256 FROM evidence WHERE case_id=? ORDER BY id",(self.case_id,)).fetchall()
+        missing_files=[x["filename"] for x in rows if not Path(x["stored_path"]).is_file()]
+        hash_issues=[]
+        for x in rows:
+            p=Path(x["stored_path"])
+            if p.is_file() and x["sha256"]:
+                try:
+                    if file_sha256(p)!=x["sha256"]:hash_issues.append(x["filename"])
+                except Exception:hash_issues.append(x["filename"])
+        def money(v):
+            raw=v.replace(",","").replace("원","").strip()
+            if not raw:return None
+            if not raw.isdigit():raise ValueError("인지액·송달료는 숫자로 입력하세요.")
+            return int(raw)
+        try:
+            stamp=money(self.pleading_fee_vars["stamp"].get())
+            service=money(self.pleading_fee_vars["service"].get())
+        except ValueError as e:
+            messagebox.showwarning("비용 입력 확인",str(e));return
+        checks=[
+            ("청구취지",bool(purpose)),("청구원인",bool(cause)),
+            ("원고 성명/명칭",bool(parties["plaintiff_name"])),("원고 주소",bool(parties["plaintiff_address"])),
+            ("피고 성명/명칭",bool(parties["defendant_name"])),("피고 주소",bool(parties["defendant_address"])),
+            ("입증방법",bool(proof)),("[확인 필요] 미해결 표시 없음","[확인 필요]" not in purpose+cause),
+            ("증거 파일 경로",not missing_files),("증거 무결성",not hash_issues),
+            ("포털 인지액 입력",stamp is not None),("포털 송달료 입력",service is not None)]
+        lines=["전자소송 제출 전 점검 결과","",f"사건: {self.case_id}",f"등록 증거: {len(rows)}건",
+               f"인지액: {stamp:,}원" if stamp is not None else "인지액: 포털에서 확인 필요",
+               f"송달료: {service:,}원" if service is not None else "송달료: 포털에서 확인 필요"]
+        if stamp is not None and service is not None:lines.append(f"총 납부 예정액: {stamp+service:,}원")
+        lines += ["","[확인 항목]"]+[("✓ " if ok else "⚠ ")+label for label,ok in checks]
+        if missing_files:lines += ["","파일 경로 누락: "+", ".join(missing_files)]
+        if hash_issues:lines += ["","무결성 확인 필요: "+", ".join(hash_issues)]
+        lines += ["","※ 비용은 포털에서 산정된 값을 옮겨 적은 참고 기록입니다.",
+                  "※ 사건유형·청구금액·당사자·첨부에 따라 달라질 수 있으므로 포털의 최종 금액을 기준으로 하세요.",
+                  "※ 코난은 결제·전자서명·최종 제출을 수행하지 않습니다."]
+        win=tk.Toplevel(self);win.title("전자소송 제출 전 최종점검");win.geometry("680x650");win.transient(self)
+        area=tk.Text(win,wrap="word",font=(self.ui_font,10));area.pack(fill="both",expand=True,padx=12,pady=12)
+        area.insert("1.0","\n".join(lines));area.configure(state="disabled")
+        ttk.Button(win,text="확인",command=win.destroy).pack(pady=(0,12))
+        audit(self.username,"전자소송 제출 전 최종점검",f"사건 {self.case_id}",f"인지액={stamp} · 송달료={service}")
 
     def pleading_packet(self):
         if not self.require_case():return None
@@ -972,6 +1030,10 @@ return nodes.map((e,i)=>{
  let key="";
  if(/청구\\s*취지/.test(h))key="claim_purpose";
  else if(/청구\\s*원인/.test(h))key="claim_cause";
+ else if(/원고/.test(h)&&/주소/.test(h))key="plaintiff_address";
+ else if(/피고/.test(h)&&/주소/.test(h))key="defendant_address";
+ else if(/원고/.test(h)&&/(성명|이름|명칭|당사자)/.test(h))key="plaintiff_name";
+ else if(/피고/.test(h)&&/(성명|이름|명칭|당사자)/.test(h))key="defendant_name";
  return {index:i,visible,tag:e.tagName,hint:h.slice(0,220),key};
 }).filter(x=>x.visible&&x.key);"""
                 matches={}
@@ -987,21 +1049,24 @@ return nodes.map((e,i)=>{
                 driver.switch_to.default_content()
                 if "claim_purpose" not in matches or "claim_cause" not in matches:
                     raise RuntimeError("청구취지와 청구원인 입력란을 모두 찾지 못했습니다. 전자소송의 소장 작성 단계로 이동했는지 확인하세요.")
-                preview="청구취지 → "+matches["claim_purpose"]["hint"]+"\n청구원인 → "+matches["claim_cause"]["hint"]
-                self.after(0,lambda:self._ecfs_confirm_fill(matches,preview,purpose,cause))
+                values={"claim_purpose":purpose,"claim_cause":cause}
+                for key in ("plaintiff_name","plaintiff_address","defendant_name","defendant_address"):
+                    value=self.pleading_party[key].get().strip()
+                    if value and key in matches:values[key]=value
+                preview="\n".join(key+" → "+matches[key]["hint"] for key in values)
+                self.after(0,lambda:self._ecfs_confirm_fill(matches,preview,values))
             except Exception as e:
                 msg=str(e)[:1500]
                 self.after(0,lambda:(self.pleading_status.set("입력란 탐색 중단"),messagebox.showwarning("전자소송 입력란 확인",msg)))
         threading.Thread(target=work,daemon=True).start()
 
-    def _ecfs_confirm_fill(self,matches,preview,purpose,cause):
-        if not messagebox.askyesno("입력란 확인","다음 입력란에 문안을 넣습니다.\n\n"+preview+"\n\n입력란이 맞는지 확인한 뒤 진행하세요."):
+    def _ecfs_confirm_fill(self,matches,preview,values):
+        if not messagebox.askyesno("입력란 확인","다음 입력란에 문안을 넣습니다.\n\n"+preview+"\n\n각 입력란이 맞는지 확인한 뒤 진행하세요."):
             self.pleading_status.set("사용자가 입력을 취소했습니다.");return
         self.pleading_status.set("소장 문안을 입력하고 결과를 확인하고 있습니다...")
         def work():
             try:
                 driver=self.ecfs_driver
-                values={"claim_purpose":purpose,"claim_cause":cause}
                 result={}
                 js="""const e=[...document.querySelectorAll('textarea,input,[contenteditable="true"],[role="textbox"]')][arguments[0]];
 if(!e)return {ok:false,reason:"요소가 사라졌습니다."};
