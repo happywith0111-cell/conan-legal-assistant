@@ -14,7 +14,7 @@ except Exception:
     DND_FILES = None
     _DND_AVAILABLE = False
 
-APP_VERSION = "2.4.10"
+APP_VERSION = "2.4.11"
 BASE=Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
 # Installed builds keep user records outside the replaceable application directory.
 if getattr(sys, "frozen", False):
@@ -188,7 +188,7 @@ class App(_TkBase):
         if not self.authenticate():
             self.destroy(); return
         self.deiconify()
-        self.configure(bg="#0B1220")
+        self.configure(bg="#F5F6FB")
         self.setup_style(); self.build(); self.refresh_all(); self.build_floating_bubble()
         self.protocol("WM_DELETE_WINDOW", self.hide_to_bubble)
         self.last_activity=time.time()
@@ -329,25 +329,25 @@ class App(_TkBase):
                 tkfont.nametofont(name).configure(family=self.ui_font,size=10)
             tkfont.nametofont("TkHeadingFont").configure(family=self.ui_font,size=11,weight="bold")
         except Exception: self.ui_font="Malgun Gothic"
-        self.colors={"canvas":"#0B1220","surface":"#172033","sidebar":"#101827","ink":"#E8EDF7",
-                     "muted":"#9AA8BC","line":"#2A3850","blue":"#477BFF","blue_dark":"#315FD6",
-                     "blue_soft":"#1D2B49","green":"#18B981","warning":"#F0A43A"}
+        self.colors={"canvas":"#F5F6FB","surface":"#FFFFFF","sidebar":"#111827","ink":"#20243A",
+                     "muted":"#737B8F","line":"#E5E7EF","blue":"#7652E8","blue_dark":"#603BCB",
+                     "blue_soft":"#F0EBFF","green":"#18A979","warning":"#E5A13A"}
         c=self.colors
         self.configure(bg=c["canvas"])
-        s.configure("TFrame",background=c["canvas"])
+        s.configure("TFrame",background=c["surface"])
         s.configure("Card.TFrame",background=c["surface"])
-        s.configure("TLabel",background=c["canvas"],foreground=c["ink"],font=(self.ui_font,10))
-        s.configure("Title.TLabel",background=c["canvas"],foreground=c["ink"],font=(self.ui_font,23,"bold"))
-        s.configure("SubTitle.TLabel",background=c["canvas"],foreground=c["muted"],font=(self.ui_font,9))
-        s.configure("TButton",font=(self.ui_font,9,"bold"),padding=(13,9),background=c["surface"],
-                    foreground=c["ink"],bordercolor=c["line"],lightcolor=c["surface"],darkcolor=c["surface"],relief="flat")
+        s.configure("TLabel",background=c["surface"],foreground=c["ink"],font=(self.ui_font,10))
+        s.configure("Title.TLabel",background=c["surface"],foreground=c["ink"],font=(self.ui_font,23,"bold"))
+        s.configure("SubTitle.TLabel",background=c["surface"],foreground=c["muted"],font=(self.ui_font,9))
+        s.configure("TButton",font=(self.ui_font,9,"bold"),padding=(13,9),background="#FFFFFF",
+                    foreground="#34384B",bordercolor=c["line"],lightcolor="#FFFFFF",darkcolor="#FFFFFF",relief="flat")
         s.map("TButton",background=[("active",c["blue_soft"]),("pressed",c["blue_dark"])],
-              foreground=[("disabled",c["muted"]),("active",c["ink"])],bordercolor=[("focus",c["blue"])])
+              foreground=[("disabled","#A7AABB"),("active",c["blue"])],bordercolor=[("focus",c["blue"])])
         s.configure("Accent.TButton",font=(self.ui_font,10,"bold"),padding=(16,10),
                     background=c["blue"],foreground="#FFFFFF",bordercolor=c["blue"],relief="flat")
         s.map("Accent.TButton",background=[("active",c["blue_dark"]),("pressed",c["blue_dark"])],
               foreground=[("active","#FFFFFF")])
-        s.configure("TEntry",padding=(10,9),fieldbackground="#172033",foreground=c["ink"],
+        s.configure("TEntry",padding=(10,9),fieldbackground="#FFFFFF",foreground=c["ink"],
                     bordercolor=c["line"],lightcolor=c["line"],darkcolor=c["line"])
         s.configure("TLabelframe",background=c["surface"],bordercolor=c["line"],relief="solid")
         s.configure("TLabelframe.Label",background=c["surface"],foreground=c["muted"],
@@ -356,17 +356,17 @@ class App(_TkBase):
         s.map("TCheckbutton",background=[("active",c["canvas"])])
         s.configure("TRadiobutton",background=c["canvas"],foreground=c["ink"],font=(self.ui_font,9))
         s.map("TRadiobutton",background=[("active",c["canvas"])])
-        s.configure("TCombobox",padding=(9,8),fieldbackground="#172033",foreground=c["ink"],
+        s.configure("TCombobox",padding=(9,8),fieldbackground="#FFFFFF",foreground=c["ink"],
                     bordercolor=c["line"],arrowsize=14)
         s.configure("TNotebook",background=c["canvas"],borderwidth=0,tabmargins=(0,5,0,0))
         s.configure("TNotebook.Tab",font=(self.ui_font,9,"bold"),padding=(14,10),
-                    background=c["surface"],foreground=c["muted"],borderwidth=0)
-        s.map("TNotebook.Tab",background=[("selected",c["blue_soft"]),("active","#263653")],
-              foreground=[("selected","#FFFFFF"),("active",c["ink"])])
-        s.configure("Treeview",rowheight=38,font=(self.ui_font,9),background=c["surface"],
-                    fieldbackground=c["surface"],foreground=c["ink"],bordercolor=c["line"],borderwidth=0)
-        s.configure("Treeview.Heading",font=(self.ui_font,9,"bold"),background="#202D43",
-                    foreground="#DCE6F5",padding=(10,11),relief="flat")
+                    background="#F2F0F9",foreground=c["muted"],borderwidth=0)
+        s.map("TNotebook.Tab",background=[("selected","#FFFFFF"),("active",c["blue_soft"])],
+              foreground=[("selected",c["blue"]),("active",c["ink"])])
+        s.configure("Treeview",rowheight=38,font=(self.ui_font,9),background="#FFFFFF",
+                    fieldbackground="#FFFFFF",foreground="#252A3B",bordercolor=c["line"],borderwidth=0)
+        s.configure("Treeview.Heading",font=(self.ui_font,9,"bold"),background="#F1F2F8",
+                    foreground="#626A7D",padding=(10,11),relief="flat")
         s.map("Treeview",background=[("selected",c["blue_soft"])],foreground=[("selected","#FFFFFF")])
         s.configure("Vertical.TScrollbar",background="#DCE3ED",troughcolor=c["canvas"],
                     bordercolor=c["canvas"],arrowsize=12)
@@ -374,13 +374,13 @@ class App(_TkBase):
     def build(self):
         """Modern workspace shell with a quiet header, compact navigation and clear content canvas."""
         c=self.colors
-        h=tk.Frame(self,bg="#172033",padx=26,pady=15,highlightthickness=1,highlightbackground=c["line"])
+        h=tk.Frame(self,bg="#FFFFFF",padx=26,pady=12,highlightthickness=1,highlightbackground=c["line"])
         h.pack(fill="x")
-        brand=tk.Frame(h,bg="#172033");brand.pack(side="left",fill="y")
-        tk.Label(brand,text="법률친구 코난",bg="#172033",fg=c["ink"],font=(self.ui_font,19,"bold")).pack(anchor="w")
-        tk.Label(brand,text="LEGAL WORKSPACE  /  사건과 문서를 한곳에서",bg="#172033",fg=c["muted"],font=(self.ui_font,9)).pack(anchor="w",pady=(3,0))
-        actions=tk.Frame(h,bg="#172033");actions.pack(side="right")
-        tk.Label(actions,text=f"●  {self.username}",bg="#172033",fg="#B8C4D6",font=(self.ui_font,9,"bold")).pack(side="right",padx=(12,2),pady=8)
+        brand=tk.Frame(h,bg="#FFFFFF");brand.pack(side="left",fill="y")
+        tk.Label(brand,text="법률친구 코난",bg="#FFFFFF",fg="#20243A",font=(self.ui_font,19,"bold")).pack(anchor="w")
+        tk.Label(brand,text="LEGAL WORKSPACE  /  사건과 문서를 한곳에서",bg="#FFFFFF",fg=c["muted"],font=(self.ui_font,9)).pack(anchor="w",pady=(3,0))
+        actions=tk.Frame(h,bg="#FFFFFF");actions.pack(side="right")
+        tk.Label(actions,text=f"●  {self.username}",bg="#FFFFFF",fg="#626A7D",font=(self.ui_font,9,"bold")).pack(side="right",padx=(12,2),pady=8)
         ttk.Button(actions,text="활동 기록",command=self.show_audit_log).pack(side="right",padx=3)
         ttk.Button(actions,text="잠금",command=self.lock_app).pack(side="right",padx=3)
         ttk.Button(actions,text="비밀번호",command=self.change_password).pack(side="right",padx=3)
@@ -389,9 +389,9 @@ class App(_TkBase):
         ttk.Button(actions,text="데이터 폴더",command=lambda:open_path(DATA)).pack(side="right",padx=3)
         ttk.Button(actions,text="업데이트",command=self.check_for_updates).pack(side="right",padx=3)
         shell=tk.Frame(self,bg=c["canvas"]);shell.pack(fill="both",expand=True)
-        sidebar=tk.Frame(shell,bg="#101827",width=238,padx=14,pady=22)
+        sidebar=tk.Frame(shell,bg="#111827",width=238,padx=14,pady=22)
         sidebar.pack(side="left",fill="y");sidebar.pack_propagate(False)
-        tk.Label(sidebar,text="CONAN WORKSPACE",bg="#101827",fg="#8190A8",
+        tk.Label(sidebar,text="CONAN WORKSPACE",bg="#111827",fg="#9AA4B7",
                  font=(self.ui_font,8,"bold")).pack(anchor="w",padx=11,pady=(3,15))
         self.workspace_buttons={}
         groups=[
@@ -404,29 +404,29 @@ class App(_TkBase):
         icons={"home":"⌂","casework":"▣","documents":"▤","recovery":"₩","assistant":"✦"}
         for key,label,subtitle,items in groups:
             btn=tk.Button(sidebar,text=icons[key]+"   "+label,anchor="w",padx=14,pady=13,bd=0,
-                relief="flat",bg="#101827",fg="#C8D2E2",activebackground="#39345F",
+                relief="flat",bg="#111827",fg="#D8DEEA",activebackground="#39345F",
                 activeforeground="#FFFFFF",font=(self.ui_font,10,"bold"),
                 command=lambda k=key:self.select_workspace(k))
             btn.pack(fill="x",pady=3);self.workspace_buttons[key]=btn
         foot=tk.Frame(sidebar,bg="#101827");foot.pack(side="bottom",fill="x",pady=10)
-        tk.Label(foot,text="CONAN AI  ·  LEGAL DESK",bg="#101827",fg="#8190A8",
+        tk.Label(foot,text="CONAN AI  ·  LEGAL DESK",bg="#111827",fg="#9AA4B7",
                  font=(self.ui_font,7,"bold")).pack(anchor="w",padx=10)
         # Right context rail: persistent case snapshot and one-click work shortcuts.
-        rail=tk.Frame(shell,bg="#172033",width=276,padx=18,pady=20,
+        rail=tk.Frame(shell,bg="#FFFFFF",width=300,padx=18,pady=20,
                       highlightthickness=1,highlightbackground=c["line"])
         rail.pack(side="right",fill="y");rail.pack_propagate(False)
-        tk.Label(rail,text="CASE DESK",bg="#172033",fg=c["muted"],
+        tk.Label(rail,text="CASE DESK",bg="#FFFFFF",fg=c["muted"],
                  font=(self.ui_font,8,"bold")).pack(anchor="w")
-        tk.Label(rail,text="선택 사건",bg="#172033",fg=c["ink"],
+        tk.Label(rail,text="선택 사건",bg="#FFFFFF",fg=c["ink"],
                  font=(self.ui_font,16,"bold")).pack(anchor="w",pady=(5,14))
-        case_card=tk.Frame(rail,bg="#111C2E",padx=13,pady=13)
+        case_card=tk.Frame(rail,bg="#F7F6FC",padx=13,pady=13,highlightthickness=1,highlightbackground=c["line"])
         case_card.pack(fill="x")
         self.context_case_title=tk.Label(case_card,text="사건을 선택해 주세요",
-                 bg="#111C2E",fg=c["ink"],font=(self.ui_font,11,"bold"),
+                 bg="#F7F6FC",fg=c["ink"],font=(self.ui_font,11,"bold"),
                  justify="left",wraplength=220)
         self.context_case_title.pack(anchor="w")
         self.context_case_meta=tk.Label(case_card,text="사건 관리에서 사건을 선택하면\n핵심 정보가 여기에 표시됩니다.",
-                 bg="#111C2E",fg=c["muted"],font=(self.ui_font,9),
+                 bg="#F7F6FC",fg=c["muted"],font=(self.ui_font,9),
                  justify="left",wraplength=220)
         self.context_case_meta.pack(anchor="w",pady=(8,0))
         tk.Frame(rail,bg=c["line"],height=1).pack(fill="x",pady=17)
@@ -437,20 +437,20 @@ class App(_TkBase):
                           ("코난 AI와 대화","chat"),("일정·알림","calendar")]:
             ttk.Button(rail,text=label,command=lambda k=key:self.select_tab(k)).pack(fill="x",pady=3)
         tk.Frame(rail,bg=c["line"],height=1).pack(fill="x",pady=17)
-        tk.Label(rail,text="CONAN AI",bg="#172033",fg=c["blue"],
+        tk.Label(rail,text="CONAN AI",bg="#FFFFFF",fg=c["blue"],
                  font=(self.ui_font,9,"bold")).pack(anchor="w")
         tk.Label(rail,text="사건 기록과 증거를 한곳에서\n관리하는 로컬 법률 워크스페이스",
                  bg="#172033",fg=c["muted"],font=(self.ui_font,8),
                  justify="left").pack(anchor="w",pady=(5,0))
-        content=tk.Frame(shell,bg=c["canvas"],padx=20,pady=20)
+        content=tk.Frame(shell,bg="#F5F6FB",padx=12,pady=12)
         content.pack(side="left",fill="both",expand=True)
         self.nb=ttk.Notebook(content,style="Hidden.TNotebook");self.nb.pack(fill="both",expand=True)
         self.tabs={};self.group_notebooks={}
         for group_key,group_label,subtitle,items in groups:
             page=ttk.Frame(self.nb,padding=12);self.nb.add(page,text=group_label)
-            head=tk.Frame(page,bg=c["canvas"]);head.pack(fill="x",padx=5,pady=(0,14))
-            tk.Label(head,text=group_label,bg=c["canvas"],fg=c["ink"],font=(self.ui_font,19,"bold")).pack(anchor="w")
-            tk.Label(head,text=subtitle,bg=c["canvas"],fg=c["muted"],font=(self.ui_font,9)).pack(anchor="w",pady=(4,0))
+            head=tk.Frame(page,bg=c["surface"]);head.pack(fill="x",padx=5,pady=(0,14))
+            tk.Label(head,text=group_label,bg=c["surface"],fg=c["ink"],font=(self.ui_font,19,"bold")).pack(anchor="w")
+            tk.Label(head,text=subtitle,bg=c["surface"],fg=c["muted"],font=(self.ui_font,9)).pack(anchor="w",pady=(4,0))
             inner=ttk.Notebook(page);inner.pack(fill="both",expand=True)
             self.group_notebooks[group_key]=inner
             for key,label in items:
@@ -459,7 +459,7 @@ class App(_TkBase):
         self.build_dash();self.build_cases();self.build_judgment();self.build_pleading();self.build_evidence();self.build_payments();self.build_calendar();self.build_review();self.build_chat();self.build_workflow();self.build_calc()
         # Enable predictable text selection/copy behavior across every workspace.
         self.enable_text_copy(self)
-        self.select_workspace("home")
+        self.select_workspace("assistant")
 
     def enable_text_copy(self, parent):
         """Make all Tk text areas selectable and copyable with standard shortcuts."""
@@ -1608,6 +1608,7 @@ return {ok:actual===v,length:(actual||"").length};"""
 
     def build_chat(self):
         f=self.tabs["chat"]
+        f.configure(style="TFrame")
         self.chat_pending_files=[]
         self.chat_busy=False
         top=ttk.Frame(f);top.pack(fill="x",pady=(0,8))
@@ -1619,16 +1620,16 @@ return {ok:actual===v,length:(actual||"").length};"""
         ttk.Button(top,text="대화 내역 새로고침",command=self.chat_load).pack(side="right",padx=4)
         ttk.Button(top,text="첨부자료로 사건 자동등록",command=self.chat_register_case_from_files).pack(side="right",padx=4)
         ttk.Label(f,text="자료를 첨부하고 질문하면 코난이 사건 맥락을 함께 검토합니다.  ·  Enter 전송 / Shift+Enter 줄바꿈",foreground="#81879B").pack(anchor="w",pady=(2,8))
-        self.chat_view=tk.Text(f,wrap="word",font=(self.ui_font,11),state="disabled",height=25, padx=20,pady=18,bd=0,relief="flat",bg="#172033",fg="#182230",insertbackground="#635BDB",highlightthickness=1,highlightbackground="#E5EAF1")
+        self.chat_view=tk.Text(f,wrap="word",font=(self.ui_font,11),state="disabled",height=25, padx=20,pady=18,bd=0,relief="flat",bg="#FFFFFF",fg="#252A3B",insertbackground="#7652E8",highlightthickness=1,highlightbackground="#E5E7EF")
         # Keep chat text readable at every window size: align both sides left
         # and use balanced margins so narrow windows do not squeeze text to the edge.
-        self.chat_view.tag_configure("user_label",foreground="#315EFB",font=(self.ui_font,9,"bold"),justify="left",lmargin1=18,lmargin2=18,rmargin=18,spacing1=14,spacing3=4)
-        self.chat_view.tag_configure("user_bubble",foreground="#27345B",background="#E9EDFF",font=(self.ui_font,11),justify="left",lmargin1=18,lmargin2=18,rmargin=18,spacing1=4,spacing3=16)
-        self.chat_view.tag_configure("assistant_label",foreground="#635BDB",font=(self.ui_font,9,"bold"),justify="left",lmargin1=18,lmargin2=18,rmargin=18,spacing1=14,spacing3=4)
-        self.chat_view.tag_configure("assistant_bubble",foreground="#253044",background="#172033",font=(self.ui_font,11),justify="left",lmargin1=18,lmargin2=18,rmargin=18,spacing1=4,spacing3=16)
+        self.chat_view.tag_configure("user_label",foreground="#7652E8",font=(self.ui_font,9,"bold"),justify="left",lmargin1=18,lmargin2=18,rmargin=18,spacing1=14,spacing3=4)
+        self.chat_view.tag_configure("user_bubble",foreground="#382A68",background="#F0EBFF",font=(self.ui_font,11),justify="left",lmargin1=18,lmargin2=18,rmargin=18,spacing1=4,spacing3=16)
+        self.chat_view.tag_configure("assistant_label",foreground="#7652E8",font=(self.ui_font,9,"bold"),justify="left",lmargin1=18,lmargin2=18,rmargin=18,spacing1=14,spacing3=4)
+        self.chat_view.tag_configure("assistant_bubble",foreground="#252A3B",background="#F7F7FA",font=(self.ui_font,11),justify="left",lmargin1=18,lmargin2=18,rmargin=18,spacing1=4,spacing3=16)
         # Dedicated scroll container: keep the message history scrollable without
         # stealing wheel events from the input box or the rest of the workspace.
-        chat_body=tk.Frame(f,bg="#F5F7FB")
+        chat_body=tk.Frame(f,bg="#FFFFFF")
         chat_body.pack(fill="both",expand=True,pady=8)
         chat_scroll=ttk.Scrollbar(chat_body,orient="vertical",command=self.chat_view.yview)
         chat_scroll.pack(side="right",fill="y")
