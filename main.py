@@ -14,7 +14,7 @@ except Exception:
     DND_FILES = None
     _DND_AVAILABLE = False
 
-APP_VERSION = "2.4.4"
+APP_VERSION = "2.4.5"
 BASE=Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
 # Installed builds keep user records outside the replaceable application directory.
 if getattr(sys, "frozen", False):
@@ -1954,6 +1954,60 @@ return {ok:actual===v,length:(actual||"").length};"""
         self.group_notebooks["assistant"].select(self.tabs["chat"])
         self.chat_input.delete("1.0","end");self.chat_input.insert("1.0",msg);self.chat_send()
 
+    def chat_record_civil_updates(self, case_id, user_text, answer):
+        """코난 대화에서 명시적으로 확인된 민사 절차 진행사항을 사건 타임라인에 자동 기록."""
+        if not case_id:
+            return
+        record_prompt=(
+            "아래 사용자와 법률 업무 AI의 대화를 읽고, 사건 DB의 민사 진행기록으로 남길 만한 사실만 추출하라. "
+            "반드시 JSON 객체 하나만 출력하고 키는 events, civil_no, civil_status. "
+            "events는 배열이며 각 항목은 title, detail, stage. stage는 민사/전자소송/집행 중 하나. "
+            "실제 신청·접수·보정·송달·결정·판결·확정·집행 등 절차가 대화에서 명시적으로 진행되었거나 완료되었다고 확인된 경우만 기록한다. "
+            "단순 질문, 가정, 계획, 일반적인 법률 설명, 아직 하지 않은 신청은 사건 진행기록으로 만들지 않는다. "
+            "완료 여부가 불명확하면 title에 '진행 여부 확인 필요'라고 표시하고 detail에 대화상 근거를 적는다. "
+            "사건번호와 민사 진행상태는 대화에 실제로 명시된 경우에만 값으로 반환하고, 없으면 빈 문자열. "
+            "사용자 발언과 AI 답변을 구분하고 AI가 추측한 사실을 확정 사실로 기록하지 않는다. "
+            "events가 없으면 빈 배열.\n"
+            f"[사용자 발언]\n{user_text[:12000]}\n[코난 답변]\n{answer[:16000]}"
+        )
+        try:
+            raw=self.call_openai(record_prompt,max_output_tokens=900).strip()
+            raw=re.sub(r"^```(?:json)?\\s*|\\s*```$","",raw,flags=re.I)
+            match=re.search(r"\\{.*\\}",raw,re.S)
+            if not match:return
+            data=json.loads(match.group(0))
+            events=data.get("events") or []
+            civil_no=str(data.get("civil_no") or "").strip()
+            civil_status=str(data.get("civil_status") or "").strip()
+            saved=0
+            with db() as c:
+                for item in events[:8]:
+                    title=str(item.get("title") or "").strip()[:180]
+                    detail=str(item.get("detail") or "").strip()[:5000]
+                    stage=str(item.get("stage") or "민사").strip()
+                    if stage not in ("민사","전자소송","집행"):stage="민사"
+                    if not title or not detail:continue
+                    duplicate=c.execute(
+                        "SELECT 1 FROM events WHERE case_id=? AND event_date=? AND stage=? AND title=? AND detail=? LIMIT 1",
+                        (case_id,date.today().isoformat(),stage,title,detail)).fetchone()
+                    if not duplicate:
+                        c.execute("INSERT INTO events(case_id,event_date,event_time,stage,title,detail,reminder_minutes,notified) VALUES(?,?,?,?,?,?,0,1)",
+                                  (case_id,date.today().isoformat(),datetime.now().strftime("%H:%M"),stage,title,detail))
+                        saved+=1
+                updates=[]
+                if civil_no:updates.append(("civil_no",civil_no))
+                if civil_status:updates.append(("civil_status",civil_status))
+                if updates:
+                    c.execute("UPDATE cases SET "+",".join(k+"=?" for k,v in updates)+",updated_at=CURRENT_TIMESTAMP WHERE id=?",
+                              tuple(v for k,v in updates)+(case_id,))
+            if saved or civil_no or civil_status:
+                audit(self.username,"코난 대화에서 민사 진행기록 자동 저장",f"사건 {case_id}",
+                      f"타임라인 {saved}건 · 사건번호 {'갱신' if civil_no else '변경 없음'} · 상태 {'갱신' if civil_status else '변경 없음'}")
+                self.after(0,lambda:self.ai_status.set(f"코난 분석 완료 · 민사 진행기록 {saved}건 저장"))
+                self.after(0,self.refresh_all)
+        except Exception as e:
+            audit(self.username,"민사 진행기록 자동 추출 실패",f"사건 {case_id}",str(e)[:500])
+
     def chat_send(self):
         if getattr(self,"chat_busy",False):
             return
@@ -2020,7 +2074,9 @@ return {ok:actual===v,length:(actual||"").length};"""
             try:
                 answer=self.call_openai_stream(prompt,lambda chunk:self.after(0,lambda ch=chunk:self.chat_stream_delta(ch)))
                 with db() as c:c.execute("INSERT INTO chat_messages(case_id,role,content) VALUES(?,?,?)",(case_id,"assistant",answer))
-                self.after(0,lambda:(self.chat_stream_finish(),self.ai_status.set("코난 분석 완료"),self.chat_send_button.configure(state="normal",text="보내기"),setattr(self,"chat_busy",False)))
+                if case_id:
+                    self.chat_record_civil_updates(case_id,user_text,answer)
+                self.after(0,lambda:(self.chat_stream_finish(),self.ai_status.set("코난 분석 완료 · 대화 및 사건 진행사항 기록 확인 완료"),self.chat_send_button.configure(state="normal",text="보내기"),setattr(self,"chat_busy",False)))
             except Exception as e:
                 msg=str(e)[:1500]
                 self.after(0,lambda:(self.chat_append("assistant","분석 중 오류가 발생했습니다: "+msg),self.ai_status.set("AI 요청 실패"),self.chat_send_button.configure(state="normal",text="보내기"),setattr(self,"chat_busy",False)))
