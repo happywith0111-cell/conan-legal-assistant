@@ -1,9 +1,10 @@
 from pathlib import Path
+import os
 import zipfile, hashlib, json
 
 OWNER = "happywith0111-cell"
 REPO = "conan-legal-assistant"
-VERSION = "2.4.2"
+VERSION = os.environ.get("CONAN_VERSION", "2.4.2")
 APP = Path("dist") / "법률친구 코난"
 OUT = Path("release")
 OUT.mkdir(exist_ok=True)
