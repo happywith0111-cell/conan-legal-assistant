@@ -422,7 +422,46 @@ class App(_TkBase):
                 frame=ttk.Frame(inner,padding=16);inner.add(frame,text=label);self.tabs[key]=frame
         self.tab_groups={"dash":"home","cases":"casework","workflow":"casework","calendar":"casework","judgment":"documents","pleading":"documents","evidence":"documents","review":"documents","payments":"recovery","calc":"recovery","chat":"assistant"}
         self.build_dash();self.build_cases();self.build_judgment();self.build_pleading();self.build_evidence();self.build_payments();self.build_calendar();self.build_review();self.build_chat();self.build_workflow();self.build_calc()
+        # Enable predictable text selection/copy behavior across every workspace.
+        self.enable_text_copy(self)
         self.select_workspace("home")
+
+    def enable_text_copy(self, parent):
+        """Make all Tk text areas selectable and copyable with standard shortcuts."""
+        for child in parent.winfo_children():
+            if isinstance(child, tk.Text):
+                try:
+                    child.configure(exportselection=False, selectbackground="#B8CCFF",
+                                    selectforeground="#172554", cursor="xterm")
+                    child.bind("<Control-c>", lambda event, widget=child: self.copy_text_selection(widget), add="+")
+                    child.bind("<Control-C>", lambda event, widget=child: self.copy_text_selection(widget), add="+")
+                    child.bind("<Control-a>", lambda event, widget=child: self.select_all_text(widget), add="+")
+                    child.bind("<Control-A>", lambda event, widget=child: self.select_all_text(widget), add="+")
+                except tk.TclError:
+                    pass
+            self.enable_text_copy(child)
+
+    def select_all_text(self, widget):
+        try:
+            widget.tag_add("sel", "1.0", "end-1c")
+            widget.mark_set("insert", "1.0")
+            widget.see("insert")
+        except tk.TclError:
+            pass
+        return "break"
+
+    def copy_text_selection(self, widget):
+        try:
+            selected = widget.get("sel.first", "sel.last")
+        except tk.TclError:
+            return "break"
+        try:
+            self.clipboard_clear()
+            self.clipboard_append(selected)
+            self.update_idletasks()
+        except tk.TclError:
+            pass
+        return "break"
 
     def select_workspace(self,key):
         for k,btn in self.workspace_buttons.items():
