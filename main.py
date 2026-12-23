@@ -14,7 +14,7 @@ except Exception:
     DND_FILES = None
     _DND_AVAILABLE = False
 
-APP_VERSION = "2.4.8"
+APP_VERSION = "2.4.9"
 BASE=Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
 # Installed builds keep user records outside the replaceable application directory.
 if getattr(sys, "frozen", False):
@@ -526,25 +526,62 @@ class App(_TkBase):
         return t
 
     def build_dash(self):
-        f=self.tabs["dash"]
-        ttk.Label(f,text="좋은 아침입니다",font=(self.ui_font,20,"bold")).pack(anchor="w",pady=(0,3))
-        ttk.Label(f,text="오늘 확인해야 할 사건과 일정을 한눈에 살펴보세요.",style="SubTitle.TLabel").pack(anchor="w",pady=(0,16))
-        self.stats=ttk.Frame(f);self.stats.pack(fill="x");self.stat={}
-        for k,l in [("all","전체 사건"),("civil","민사 사건"),("criminal","형사 포함"),("due","오늘·기한 경과"),("money","미회수 잔액")]:
-            box=ttk.LabelFrame(self.stats,text=l,padding=12);box.pack(side="left",fill="both",expand=True,padx=4)
-            v=ttk.Label(box,text="0",font=(self.ui_font,17,"bold"));v.pack();self.stat[k]=v
-        bar=ttk.Frame(f);bar.pack(fill="x",pady=(14,5))
-        ttk.Label(bar,text="코난 업무리스트",font=(self.ui_font,12,"bold")).pack(side="left")
-        ttk.Button(bar,text="코난이 업무 정리",command=self.ai_organize_tasks).pack(side="right")
-        self.task_tree=ttk.Treeview(f,columns=("id","priority","due","case","title"),show="headings",height=7)
-        for col,head,width in [("id","ID",45),("priority","우선순위",80),("due","기한",100),("case","사건",180),("title","할 일",430)]:
+        """Dark three-panel workspace home with AI entry point and live case workload."""
+        f=self.tabs["dash"]; c=self.colors
+        hero=tk.Frame(f,bg="#172033",padx=22,pady=20,
+                      highlightthickness=1,highlightbackground=c["line"])
+        hero.pack(fill="x",pady=(0,14))
+        hero_top=tk.Frame(hero,bg="#172033");hero_top.pack(fill="x")
+        left=tk.Frame(hero_top,bg="#172033");left.pack(side="left",fill="both",expand=True)
+        tk.Label(left,text="CONAN AI  /  LEGAL WORKSPACE",bg="#172033",fg="#8EA8FF",
+                 font=(self.ui_font,8,"bold")).pack(anchor="w")
+        tk.Label(left,text="오늘의 법률 업무를 시작하세요",bg="#172033",fg=c["ink"],
+                 font=(self.ui_font,20,"bold")).pack(anchor="w",pady=(7,4))
+        tk.Label(left,text="사건 진행 · 증거 검토 · 문서 작성 · 채권 회수를 한 화면에서 관리합니다.",
+                 bg="#172033",fg=c["muted"],font=(self.ui_font,9)).pack(anchor="w")
+        ttk.Button(hero_top,text="코난 AI 상담 열기",style="Accent.TButton",
+                   command=lambda:self.select_tab("chat")).pack(side="right",padx=(12,0),pady=8)
+        quick=tk.Frame(hero,bg="#172033");quick.pack(fill="x",pady=(17,0))
+        for label,key in [("＋ 사건 등록","cases"),("증거·OCR","evidence"),
+                          ("소장·문서 작성","pleading"),("일정 확인","calendar")]:
+            ttk.Button(quick,text=label,command=lambda k=key:self.select_tab(k)).pack(side="left",padx=(0,7))
+        stats_wrap=tk.Frame(f,bg=c["canvas"]);stats_wrap.pack(fill="x",pady=(0,14));self.stat={}
+        for k,l in [("all","전체 사건"),("civil","민사 사건"),("criminal","형사 포함"),
+                    ("due","오늘·기한 경과"),("money","미회수 잔액")]:
+            card=tk.Frame(stats_wrap,bg="#172033",padx=14,pady=12,
+                          highlightthickness=1,highlightbackground=c["line"])
+            card.pack(side="left",fill="both",expand=True,padx=(0,8))
+            tk.Label(card,text=l,bg="#172033",fg=c["muted"],
+                     font=(self.ui_font,8,"bold")).pack(anchor="w")
+            v=tk.Label(card,text="0",bg="#172033",fg=c["ink"],
+                       font=(self.ui_font,17,"bold"));v.pack(anchor="w",pady=(6,0));self.stat[k]=v
+        work=tk.Frame(f,bg=c["canvas"]);work.pack(fill="both",expand=True)
+        task_panel=tk.Frame(work,bg="#172033",padx=14,pady=13,
+                            highlightthickness=1,highlightbackground=c["line"])
+        task_panel.pack(side="left",fill="both",expand=True,padx=(0,7))
+        task_head=tk.Frame(task_panel,bg="#172033");task_head.pack(fill="x",pady=(0,8))
+        tk.Label(task_head,text="코난 업무리스트",bg="#172033",fg=c["ink"],
+                 font=(self.ui_font,12,"bold")).pack(side="left")
+        ttk.Button(task_head,text="AI 업무 정리",command=self.ai_organize_tasks).pack(side="right")
+        self.task_tree=ttk.Treeview(task_panel,columns=("id","priority","due","case","title"),
+                                    show="headings",height=8)
+        for col,head,width in [("id","ID",38),("priority","우선순위",70),("due","기한",90),
+                               ("case","사건",145),("title","할 일",260)]:
             self.task_tree.heading(col,text=head);self.task_tree.column(col,width=width)
-        self.task_tree.pack(fill="x")
-        ttk.Label(f,text="코난이 사건·일정·미완료 체크리스트를 분석해 중복 없는 업무 후보를 정리합니다.").pack(anchor="w",pady=4)
-        ttk.Label(f,text="다가오는 일정",font=(self.ui_font,12,"bold")).pack(anchor="w",pady=(12,6))
-        self.due_tree=self.tree(f,("id","date","time","case","stage","title","reminder"),("ID","날짜","시간","사건","단계","일정","알림"),[45,110,70,210,100,350,90])
+        self.task_tree.pack(fill="both",expand=True)
+        tk.Label(task_panel,text="미완료 업무와 기한을 확인하고 AI로 다음 작업을 정리하세요.",
+                 bg="#172033",fg=c["muted"],font=(self.ui_font,8)).pack(anchor="w",pady=(7,0))
+        due_panel=tk.Frame(work,bg="#172033",padx=14,pady=13,
+                           highlightthickness=1,highlightbackground=c["line"])
+        due_panel.pack(side="left",fill="both",expand=True,padx=(7,0))
+        due_head=tk.Frame(due_panel,bg="#172033");due_head.pack(fill="x",pady=(0,8))
+        tk.Label(due_head,text="다가오는 일정",bg="#172033",fg=c["ink"],
+                 font=(self.ui_font,12,"bold")).pack(side="left")
+        ttk.Button(due_head,text="일정 전체보기",command=lambda:self.select_tab("calendar")).pack(side="right")
+        self.due_tree=self.tree(due_panel,("id","date","time","case","stage","title","reminder"),
+            ("ID","날짜","시간","사건","단계","일정","알림"),[35,82,55,115,65,190,55])
         self.due_tree.pack(fill="both",expand=True)
-        ttk.Button(f,text="선택 일정 확인",command=self.open_selected_event).pack(anchor="e",pady=6)
+        ttk.Button(due_panel,text="선택 일정 확인",command=self.open_selected_event).pack(anchor="e",pady=(8,0))
 
     def refresh_tasks(self):
         if not hasattr(self,"task_tree"):return
