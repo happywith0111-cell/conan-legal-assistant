@@ -14,7 +14,7 @@ except Exception:
     DND_FILES = None
     _DND_AVAILABLE = False
 
-APP_VERSION = "2.4.6"
+APP_VERSION = "2.4.7"
 BASE=Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
 # Installed builds keep user records outside the replaceable application directory.
 if getattr(sys, "frozen", False):
@@ -411,7 +411,38 @@ class App(_TkBase):
         foot=tk.Frame(sidebar,bg="#20243A");foot.pack(side="bottom",fill="x",pady=10)
         tk.Label(foot,text="CONAN AI  ·  LEGAL DESK",bg="#20243A",fg="#9298B0",
                  font=(self.ui_font,7,"bold")).pack(anchor="w",padx=10)
-        content=tk.Frame(shell,bg=c["canvas"],padx=22,pady=20)
+        # Right context rail: persistent case snapshot and one-click work shortcuts.
+        rail=tk.Frame(shell,bg="#FFFFFF",width=276,padx=18,pady=20,
+                      highlightthickness=1,highlightbackground=c["line"])
+        rail.pack(side="right",fill="y");rail.pack_propagate(False)
+        tk.Label(rail,text="CASE DESK",bg="#FFFFFF",fg=c["muted"],
+                 font=(self.ui_font,8,"bold")).pack(anchor="w")
+        tk.Label(rail,text="선택 사건",bg="#FFFFFF",fg=c["ink"],
+                 font=(self.ui_font,16,"bold")).pack(anchor="w",pady=(5,14))
+        case_card=tk.Frame(rail,bg="#F6F7FB",padx=13,pady=13)
+        case_card.pack(fill="x")
+        self.context_case_title=tk.Label(case_card,text="사건을 선택해 주세요",
+                 bg="#F6F7FB",fg=c["ink"],font=(self.ui_font,11,"bold"),
+                 justify="left",wraplength=220)
+        self.context_case_title.pack(anchor="w")
+        self.context_case_meta=tk.Label(case_card,text="사건 관리에서 사건을 선택하면\\n핵심 정보가 여기에 표시됩니다.",
+                 bg="#F6F7FB",fg=c["muted"],font=(self.ui_font,9),
+                 justify="left",wraplength=220)
+        self.context_case_meta.pack(anchor="w",pady=(8,0))
+        tk.Frame(rail,bg=c["line"],height=1).pack(fill="x",pady=17)
+        tk.Label(rail,text="빠른 작업",bg="#FFFFFF",fg=c["ink"],
+                 font=(self.ui_font,11,"bold")).pack(anchor="w",pady=(0,8))
+        for label,key in [("사건 등록·관리","cases"),("증거·OCR 자료","evidence"),
+                          ("소장·전자소송","pleading"),("판결문 분석","judgment"),
+                          ("코난 AI와 대화","chat"),("일정·알림","calendar")]:
+            ttk.Button(rail,text=label,command=lambda k=key:self.select_tab(k)).pack(fill="x",pady=3)
+        tk.Frame(rail,bg=c["line"],height=1).pack(fill="x",pady=17)
+        tk.Label(rail,text="CONAN AI",bg="#FFFFFF",fg=c["blue"],
+                 font=(self.ui_font,9,"bold")).pack(anchor="w")
+        tk.Label(rail,text="사건 기록과 증거를 한곳에서\\n관리하는 로컬 법률 워크스페이스",
+                 bg="#FFFFFF",fg=c["muted"],font=(self.ui_font,8),
+                 justify="left").pack(anchor="w",pady=(5,0))
+        content=tk.Frame(shell,bg=c["canvas"],padx=20,pady=20)
         content.pack(side="left",fill="both",expand=True)
         self.nb=ttk.Notebook(content,style="Hidden.TNotebook");self.nb.pack(fill="both",expand=True)
         self.tabs={};self.group_notebooks={}
@@ -2358,6 +2389,27 @@ return {ok:actual===v,length:(actual||"").length};"""
         for r in ev:self.due_tree.insert("","end",values=tuple(r))
         if self.case_id:self.refresh_evidence();self.refresh_events()
         self.refresh_tasks()
+        self.refresh_context_panel()
+
+    def refresh_context_panel(self):
+        """Refresh the persistent right-hand case snapshot without changing stored records."""
+        if not hasattr(self,"context_case_title"):
+            return
+        if not self.case_id:
+            self.context_case_title.config(text="사건을 선택해 주세요")
+            self.context_case_meta.config(text="사건 관리에서 사건을 선택하면\\n핵심 정보가 여기에 표시됩니다.")
+            return
+        with db() as c:
+            r=c.execute("SELECT title,track,debtor,amount,recovered,civil_status,criminal_status,enforcement_status FROM cases WHERE id=?",(self.case_id,)).fetchone()
+        if not r:
+            self.context_case_title.config(text="사건을 찾을 수 없습니다")
+            self.context_case_meta.config(text="사건 목록을 새로고침해 주세요.")
+            return
+        balance=max(0,(r["amount"] or 0)-(r["recovered"] or 0))
+        status=" · ".join(x for x in (r["civil_status"],r["criminal_status"],r["enforcement_status"]) if x) or "진행 상태 미입력"
+        meta=f"사건 번호  #{self.case_id}\\n진행 유형  {r['track'] or '미분류'}\\n상대방  {r['debtor'] or '미입력'}\\n미회수 잔액  {balance:,}원\\n상태  {status}"
+        self.context_case_title.config(text=r["title"] or "제목 없는 사건")
+        self.context_case_meta.config(text=meta)
 
     def backup(self):
         p=filedialog.asksaveasfilename(defaultextension=".zip",initialfile="AC_LEGAL_BACKUP.zip",filetypes=[("ZIP","*.zip")])
