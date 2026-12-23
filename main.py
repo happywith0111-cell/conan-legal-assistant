@@ -14,7 +14,7 @@ except Exception:
     DND_FILES = None
     _DND_AVAILABLE = False
 
-APP_VERSION = "2.4.5"
+APP_VERSION = "2.4.6"
 BASE=Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
 # Installed builds keep user records outside the replaceable application directory.
 if getattr(sys, "frozen", False):
@@ -264,8 +264,10 @@ class App(_TkBase):
     def lock_app(self):
         if getattr(self,"_bubble",None) and self._bubble.winfo_exists(): self._bubble.withdraw()
         self.withdraw()
-        win=tk.Toplevel(self); win.title("세션 잠금"); win.geometry("390x230")
-        win.transient(self); win.grab_set()
+        win=tk.Toplevel(self); win.title("법률친구 코난 | 세션 잠금"); win.geometry("390x230")
+        # The main window is withdrawn during auto-lock. Do not make this
+        # dialog transient to a hidden parent; Windows may hide the dialog too.
+        win.deiconify(); win.lift(); win.focus_force(); win.grab_set()
         ttk.Label(win,text="세션이 잠겼습니다",font=(self.ui_font,16,"bold")).pack(pady=(24,10))
         ttk.Label(win,text=f"사용자: {self.username}").pack()
         pw=tk.StringVar(); ttk.Label(win,text="비밀번호").pack(anchor="w",padx=40,pady=(14,2))
@@ -279,7 +281,9 @@ class App(_TkBase):
                 if getattr(self,"_bubble",None) and self._bubble.winfo_exists(): self._bubble.deiconify();self._bubble.lift()
             else:msg.set("비밀번호가 올바르지 않습니다.")
         ttk.Button(win,text="잠금 해제",command=unlock).pack(pady=8)
-        win.protocol("WM_DELETE_WINDOW",lambda:None);e.focus_set();win.bind("<Return>",lambda ev:unlock())
+        win.protocol("WM_DELETE_WINDOW",lambda:None)
+        e.focus_set();win.bind("<Return>",lambda ev:unlock())
+        audit(self.username,"자동 잠금 창 표시","앱","재인증 대기")
 
     def show_audit_log(self):
         win=tk.Toplevel(self);win.title("사용 및 변경 활동기록");win.geometry("1000x560")
