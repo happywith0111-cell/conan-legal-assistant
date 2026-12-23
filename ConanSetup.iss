@@ -1,5 +1,7 @@
 #define MyAppName "법률친구 코난"
+#ifndef MyAppVersion
 #define MyAppVersion "2.4.2"
+#endif
 #define MyAppExeName "법률친구 코난.exe"
 [Setup]
 AppId={{9C4A9F24-1D23-4D75-9F5E-CA0E1E6A2200}
