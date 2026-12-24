@@ -14,7 +14,7 @@ except Exception:
     DND_FILES = None
     _DND_AVAILABLE = False
 
-APP_VERSION = "2.4.12"
+APP_VERSION = "2.4.13"
 BASE=Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
 # Installed builds keep user records outside the replaceable application directory.
 if getattr(sys, "frozen", False):
@@ -404,7 +404,7 @@ class App(_TkBase):
         icons={"home":"⌂","casework":"▣","documents":"▤","recovery":"₩","assistant":"✦"}
         for key,label,subtitle,items in groups:
             btn=tk.Button(sidebar,text=icons[key]+"   "+label,anchor="w",padx=14,pady=13,bd=0,
-                relief="flat",bg="#111827",fg="#D8DEEA",activebackground="#39345F",
+                relief="flat",bg="#111827",fg="#D8DEEA",activebackground="#5B3BC4",
                 activeforeground="#FFFFFF",font=(self.ui_font,10,"bold"),
                 command=lambda k=key:self.select_workspace(k))
             btn.pack(fill="x",pady=3);self.workspace_buttons[key]=btn
@@ -430,7 +430,7 @@ class App(_TkBase):
                  justify="left",wraplength=220)
         self.context_case_meta.pack(anchor="w",pady=(8,0))
         tk.Frame(rail,bg=c["line"],height=1).pack(fill="x",pady=17)
-        tk.Label(rail,text="빠른 작업",bg="#172033",fg=c["ink"],
+        tk.Label(rail,text="빠른 작업",bg="#FFFFFF",fg=c["ink"],
                  font=(self.ui_font,11,"bold")).pack(anchor="w",pady=(0,8))
         for label,key in [("사건 등록·관리","cases"),("증거·OCR 자료","evidence"),
                           ("소장·전자소송","pleading"),("판결문 분석","judgment"),
@@ -440,7 +440,7 @@ class App(_TkBase):
         tk.Label(rail,text="CONAN AI",bg="#FFFFFF",fg=c["blue"],
                  font=(self.ui_font,9,"bold")).pack(anchor="w")
         tk.Label(rail,text="사건 기록과 증거를 한곳에서\n관리하는 로컬 법률 워크스페이스",
-                 bg="#172033",fg=c["muted"],font=(self.ui_font,8),
+                 bg="#FFFFFF",fg=c["muted"],font=(self.ui_font,8),
                  justify="left").pack(anchor="w",pady=(5,0))
         content=tk.Frame(shell,bg="#F5F6FB",padx=12,pady=12)
         content.pack(side="left",fill="both",expand=True)
@@ -460,6 +460,7 @@ class App(_TkBase):
         # Enable predictable text selection/copy behavior across every workspace.
         self.enable_text_copy(self)
         self.select_workspace("assistant")
+        self.select_tab("chat")
 
     def enable_text_copy(self, parent):
         """Make all Tk text areas selectable and copyable with standard shortcuts."""
@@ -501,8 +502,8 @@ class App(_TkBase):
     def select_workspace(self,key):
         for k,btn in self.workspace_buttons.items():
             active=(k==key)
-            btn.configure(bg="#263D70" if active else "#20243A",
-                          fg="#FFFFFF" if active else "#C8CBDA")
+            btn.configure(bg="#7652E8" if active else "#1C2334",
+                          fg="#FFFFFF" if active else "#D8DEEA")
         groups={"home":"dash","casework":"cases","documents":"judgment","recovery":"payments","assistant":"chat"}
         self.nb.select(self.tabs[groups[key]].master.master)
         self.group_notebooks[key].select(self.tabs[groups[key]])
