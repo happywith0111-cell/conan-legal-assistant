@@ -14,7 +14,7 @@ except Exception:
     DND_FILES = None
     _DND_AVAILABLE = False
 
-APP_VERSION = "2.4.13"
+APP_VERSION = "2.4.14"
 BASE=Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
 # Installed builds keep user records outside the replaceable application directory.
 if getattr(sys, "frozen", False):
