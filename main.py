@@ -14,7 +14,7 @@ except Exception:
     DND_FILES = None
     _DND_AVAILABLE = False
 
-APP_VERSION = "2.4.17"
+APP_VERSION = "2.4.18"
 BASE=Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
 # Installed builds keep user records outside the replaceable application directory.
 if getattr(sys, "frozen", False):
@@ -2529,7 +2529,8 @@ return {ok:actual===v,length:(actual||"").length};"""
             money=c.execute("SELECT COALESCE(SUM(amount-recovered),0) FROM cases").fetchone()[0]
             ev=c.execute("SELECT e.id,e.event_date,e.event_time,c.title,e.stage,e.title,e.reminder_minutes FROM events e JOIN cases c ON c.id=e.case_id WHERE e.event_date>=? ORDER BY e.event_date,e.event_time LIMIT 100",(date.today().isoformat(),)).fetchall()
             due=c.execute("SELECT COUNT(*) FROM events WHERE event_date<=?",(date.today().isoformat(),)).fetchone()[0]
-        for k,v in [("all",alln),("civil",civil),("criminal",crim),("due",due),("money",f"{money:,}원")]:self.stat[k].config(text=str(v))
+        for k,v in [("all",alln),("civil",civil),("criminal",crim),("due",due),("money",f"{money:,}원")]:
+            if k in self.stat:self.stat[k].config(text=str(v))
         for t in (self.case_tree,self.due_tree):
             for x in t.get_children():t.delete(x)
         for r in rows:self.case_tree.insert("","end",values=tuple(r))
