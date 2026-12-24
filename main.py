@@ -377,6 +377,11 @@ class App(_TkBase):
         h=tk.Frame(self,bg="#FFFFFF",padx=26,pady=12,highlightthickness=1,highlightbackground=c["line"])
         h.pack(fill="x")
         brand=tk.Frame(h,bg="#FFFFFF");brand.pack(side="left",fill="y")
+        try:
+            self.brand_icon=tk.PhotoImage(file=str(BASE / "conan_app_icon.png"))
+            tk.Label(brand,image=self.brand_icon,bg="#FFFFFF").pack(side="left",padx=(0,10))
+        except Exception:
+            self.brand_icon=None
         tk.Label(brand,text="법률친구 코난",bg="#FFFFFF",fg="#20243A",font=(self.ui_font,19,"bold")).pack(anchor="w")
         tk.Label(brand,text="LEGAL WORKSPACE  /  사건과 문서를 한곳에서",bg="#FFFFFF",fg=c["muted"],font=(self.ui_font,9)).pack(anchor="w",pady=(3,0))
         actions=tk.Frame(h,bg="#FFFFFF");actions.pack(side="right")
