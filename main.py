@@ -14,7 +14,7 @@ except Exception:
     DND_FILES = None
     _DND_AVAILABLE = False
 
-APP_VERSION = "2.4.15"
+APP_VERSION = "2.4.16"
 BASE=Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
 # Installed builds keep user records outside the replaceable application directory.
 if getattr(sys, "frozen", False):
@@ -464,8 +464,8 @@ class App(_TkBase):
         self.build_dash();self.build_cases();self.build_judgment();self.build_pleading();self.build_evidence();self.build_payments();self.build_calendar();self.build_review();self.build_chat();self.build_workflow();self.build_calc()
         # Enable predictable text selection/copy behavior across every workspace.
         self.enable_text_copy(self)
-        self.select_workspace("assistant")
-        self.select_tab("chat")
+        self.select_workspace("home")
+        self.select_tab("dash")
 
     def enable_text_copy(self, parent):
         """Make all Tk text areas selectable and copyable with standard shortcuts."""
@@ -532,62 +532,153 @@ class App(_TkBase):
         return t
 
     def build_dash(self):
-        """Dark three-panel workspace home with AI entry point and live case workload."""
+        """Approved Conan dashboard: case overview, schedules, activity and AI entry."""
         f=self.tabs["dash"]; c=self.colors
-        hero=tk.Frame(f,bg="#172033",padx=22,pady=20,
-                      highlightthickness=1,highlightbackground=c["line"])
-        hero.pack(fill="x",pady=(0,14))
-        hero_top=tk.Frame(hero,bg="#172033");hero_top.pack(fill="x")
-        left=tk.Frame(hero_top,bg="#172033");left.pack(side="left",fill="both",expand=True)
-        tk.Label(left,text="CONAN AI  /  LEGAL WORKSPACE",bg="#172033",fg="#8EA8FF",
-                 font=(self.ui_font,8,"bold")).pack(anchor="w")
-        tk.Label(left,text="오늘의 법률 업무를 시작하세요",bg="#172033",fg=c["ink"],
-                 font=(self.ui_font,20,"bold")).pack(anchor="w",pady=(7,4))
-        tk.Label(left,text="사건 진행 · 증거 검토 · 문서 작성 · 채권 회수를 한 화면에서 관리합니다.",
-                 bg="#172033",fg=c["muted"],font=(self.ui_font,9)).pack(anchor="w")
-        ttk.Button(hero_top,text="코난 AI 상담 열기",style="Accent.TButton",
-                   command=lambda:self.select_tab("chat")).pack(side="right",padx=(12,0),pady=8)
-        quick=tk.Frame(hero,bg="#172033");quick.pack(fill="x",pady=(17,0))
-        for label,key in [("＋ 사건 등록","cases"),("증거·OCR","evidence"),
-                          ("소장·문서 작성","pleading"),("일정 확인","calendar")]:
-            ttk.Button(quick,text=label,command=lambda k=key:self.select_tab(k)).pack(side="left",padx=(0,7))
-        stats_wrap=tk.Frame(f,bg=c["canvas"]);stats_wrap.pack(fill="x",pady=(0,14));self.stat={}
-        for k,l in [("all","전체 사건"),("civil","민사 사건"),("criminal","형사 포함"),
-                    ("due","오늘·기한 경과"),("money","미회수 잔액")]:
-            card=tk.Frame(stats_wrap,bg="#172033",padx=14,pady=12,
-                          highlightthickness=1,highlightbackground=c["line"])
-            card.pack(side="left",fill="both",expand=True,padx=(0,8))
-            tk.Label(card,text=l,bg="#172033",fg=c["muted"],
-                     font=(self.ui_font,8,"bold")).pack(anchor="w")
-            v=tk.Label(card,text="0",bg="#172033",fg=c["ink"],
-                       font=(self.ui_font,17,"bold"));v.pack(anchor="w",pady=(6,0));self.stat[k]=v
-        work=tk.Frame(f,bg=c["canvas"]);work.pack(fill="both",expand=True)
-        task_panel=tk.Frame(work,bg="#172033",padx=14,pady=13,
-                            highlightthickness=1,highlightbackground=c["line"])
-        task_panel.pack(side="left",fill="both",expand=True,padx=(0,7))
-        task_head=tk.Frame(task_panel,bg="#172033");task_head.pack(fill="x",pady=(0,8))
-        tk.Label(task_head,text="코난 업무리스트",bg="#172033",fg=c["ink"],
-                 font=(self.ui_font,12,"bold")).pack(side="left")
-        ttk.Button(task_head,text="AI 업무 정리",command=self.ai_organize_tasks).pack(side="right")
-        self.task_tree=ttk.Treeview(task_panel,columns=("id","priority","due","case","title"),
-                                    show="headings",height=8)
-        for col,head,width in [("id","ID",38),("priority","우선순위",70),("due","기한",90),
-                               ("case","사건",145),("title","할 일",260)]:
-            self.task_tree.heading(col,text=head);self.task_tree.column(col,width=width)
-        self.task_tree.pack(fill="both",expand=True)
-        tk.Label(task_panel,text="미완료 업무와 기한을 확인하고 AI로 다음 작업을 정리하세요.",
-                 bg="#172033",fg=c["muted"],font=(self.ui_font,8)).pack(anchor="w",pady=(7,0))
-        due_panel=tk.Frame(work,bg="#172033",padx=14,pady=13,
-                           highlightthickness=1,highlightbackground=c["line"])
-        due_panel.pack(side="left",fill="both",expand=True,padx=(7,0))
-        due_head=tk.Frame(due_panel,bg="#172033");due_head.pack(fill="x",pady=(0,8))
-        tk.Label(due_head,text="다가오는 일정",bg="#172033",fg=c["ink"],
-                 font=(self.ui_font,12,"bold")).pack(side="left")
-        ttk.Button(due_head,text="일정 전체보기",command=lambda:self.select_tab("calendar")).pack(side="right")
-        self.due_tree=self.tree(due_panel,("id","date","time","case","stage","title","reminder"),
-            ("ID","날짜","시간","사건","단계","일정","알림"),[35,82,55,115,65,190,55])
+        f.configure(style="TFrame")
+        # Greeting and global search
+        top=tk.Frame(f,bg=c["surface"]);top.pack(fill="x",pady=(0,14))
+        greeting=tk.Frame(top,bg=c["surface"]);greeting.pack(side="left",fill="both",expand=True)
+        tk.Label(greeting,text="안녕하세요, 대표님. 법률친구 코난이 함께합니다.",
+                 bg=c["surface"],fg=c["ink"],font=(self.ui_font,19,"bold")).pack(anchor="w")
+        tk.Label(greeting,text="사건 등록부터 소송 진행, 판결·집행까지 한곳에서 관리하세요.",
+                 bg=c["surface"],fg=c["muted"],font=(self.ui_font,9)).pack(anchor="w",pady=(5,0))
+        search=tk.Frame(top,bg="#F4F5FA",padx=12,pady=8,highlightthickness=1,highlightbackground=c["line"])
+        search.pack(side="right",padx=(12,0))
+        self.dash_search=tk.StringVar()
+        se=ttk.Entry(search,textvariable=self.dash_search,width=29)
+        se.pack(side="left")
+        ttk.Button(search,text="검색",command=self.dashboard_search).pack(side="left",padx=(6,0))
+        se.bind("<Return>",lambda e:self.dashboard_search())
+        # Five feature launch tiles
+        tiles=tk.Frame(f,bg=c["canvas"]);tiles.pack(fill="x",pady=(0,13))
+        tile_data=[
+            ("⚖","법률","사건·소송·서면","cases","#7652E8"),
+            ("▣","증거 분석","OCR·판결문·자료","evidence","#3276D9"),
+            ("✎","문서 작성","소장·신청서","pleading","#15966A"),
+            ("▦","일정 관리","기일·알림","calendar","#D88B2E"),
+            ("₩","채권 회수","변제·잔액 관리","payments","#C45C83")]
+        for icon,title,sub,key,color in tile_data:
+            card=tk.Frame(tiles,bg="#FFFFFF",padx=12,pady=11,highlightthickness=1,highlightbackground=c["line"])
+            card.pack(side="left",fill="both",expand=True,padx=(0,7))
+            tk.Label(card,text=icon,bg="#FFFFFF",fg=color,font=(self.ui_font,18,"bold")).pack(anchor="w")
+            tk.Label(card,text=title,bg="#FFFFFF",fg=c["ink"],font=(self.ui_font,10,"bold")).pack(anchor="w",pady=(4,0))
+            tk.Label(card,text=sub,bg="#FFFFFF",fg=c["muted"],font=(self.ui_font,8)).pack(anchor="w",pady=(2,0))
+            card.bind("<Button-1>",lambda e,k=key:self.select_tab(k))
+        # Overview metrics
+        stats=tk.Frame(f,bg=c["canvas"]);stats.pack(fill="x",pady=(0,13));self.stat={}
+        metrics=[("all","전체 사건","▣","#315EFB"),("active","진행 중","◷","#15966A"),
+                 ("closed","종결","✓","#8B6CE2"),("due","다가오는 일정","▦","#D88B2E"),
+                 ("money","미회수 잔액","₩","#C45C83")]
+        for key,label,ico,color in metrics:
+            card=tk.Frame(stats,bg="#FFFFFF",padx=13,pady=10,highlightthickness=1,highlightbackground=c["line"])
+            card.pack(side="left",fill="both",expand=True,padx=(0,7))
+            tk.Label(card,text=ico,bg="#FFFFFF",fg=color,font=(self.ui_font,15,"bold")).pack(anchor="w")
+            tk.Label(card,text=label,bg="#FFFFFF",fg=c["muted"],font=(self.ui_font,8,"bold")).pack(anchor="w",pady=(3,0))
+            value=tk.Label(card,text="0",bg="#FFFFFF",fg=c["ink"],font=(self.ui_font,17,"bold"))
+            value.pack(anchor="w",pady=(2,0));self.stat[key]=value
+        # Middle content: recent cases and monthly schedule
+        middle=tk.Frame(f,bg=c["canvas"]);middle.pack(fill="both",expand=True,pady=(0,12))
+        recent=tk.Frame(middle,bg="#FFFFFF",padx=13,pady=12,highlightthickness=1,highlightbackground=c["line"])
+        recent.pack(side="left",fill="both",expand=True,padx=(0,7))
+        rh=tk.Frame(recent,bg="#FFFFFF");rh.pack(fill="x",pady=(0,8))
+        tk.Label(rh,text="▣  최근 사건",bg="#FFFFFF",fg=c["ink"],font=(self.ui_font,11,"bold")).pack(side="left")
+        ttk.Button(rh,text="전체 보기  ›",command=lambda:self.select_tab("cases")).pack(side="right")
+        self.dashboard_case_tree=ttk.Treeview(recent,columns=("title","track","status","next"),show="headings",height=5)
+        for col,label,width in [("title","사건명",210),("track","구분",70),("status","진행 상태",120),("next","다음 일정",135)]:
+            self.dashboard_case_tree.heading(col,text=label);self.dashboard_case_tree.column(col,width=width,anchor="w")
+        self.dashboard_case_tree.pack(fill="both",expand=True)
+        self.dashboard_case_tree.bind("<<TreeviewSelect>>",self.dashboard_case_select)
+        sched=tk.Frame(middle,bg="#FFFFFF",padx=13,pady=12,highlightthickness=1,highlightbackground=c["line"])
+        sched.pack(side="left",fill="both",expand=True,padx=(7,0))
+        sh=tk.Frame(sched,bg="#FFFFFF");sh.pack(fill="x",pady=(0,8))
+        tk.Label(sh,text="▦  오늘의 일정",bg="#FFFFFF",fg=c["ink"],font=(self.ui_font,11,"bold")).pack(side="left")
+        ttk.Button(sh,text="+ 일정 추가",command=lambda:self.select_tab("calendar")).pack(side="right")
+        self.due_tree=ttk.Treeview(sched,columns=("time","case","title"),show="headings",height=5)
+        for col,label,width in [("time","시간",65),("case","사건",145),("title","일정",210)]:
+            self.due_tree.heading(col,text=label);self.due_tree.column(col,width=width,anchor="w")
         self.due_tree.pack(fill="both",expand=True)
-        ttk.Button(due_panel,text="선택 일정 확인",command=self.open_selected_event).pack(anchor="e",pady=(8,0))
+        self.due_tree.bind("<Double-1>",self.open_selected_event)
+        # Recent audit activity
+        activity=tk.Frame(f,bg="#FFFFFF",padx=13,pady=10,highlightthickness=1,highlightbackground=c["line"])
+        activity.pack(fill="x",pady=(0,10))
+        ah=tk.Frame(activity,bg="#FFFFFF");ah.pack(fill="x")
+        tk.Label(ah,text="◷  최근 작업 내역",bg="#FFFFFF",fg=c["ink"],font=(self.ui_font,10,"bold")).pack(side="left")
+        ttk.Button(ah,text="활동 기록 더보기  ›",command=self.show_audit_log).pack(side="right")
+        self.activity_list=tk.Frame(activity,bg="#FFFFFF");self.activity_list.pack(fill="x",pady=(5,0))
+        # AI assistance bar
+        ai=tk.Frame(f,bg="#17233A",padx=15,pady=12,highlightthickness=1,highlightbackground="#344767")
+        ai.pack(fill="x")
+        ai_left=tk.Frame(ai,bg="#17233A");ai_left.pack(side="left",fill="y",padx=(0,12))
+        tk.Label(ai_left,text="✦  AI 법률대리인 (코난)",bg="#17233A",fg="#FFFFFF",
+                 font=(self.ui_font,10,"bold")).pack(anchor="w")
+        tk.Label(ai_left,text="사건 분석 · 소송 전략 · 서류 작성 · 절차 안내",bg="#17233A",
+                 fg="#B9C7DE",font=(self.ui_font,8)).pack(anchor="w",pady=(3,0))
+        self.dash_ai_question=tk.StringVar()
+        ai_entry=ttk.Entry(ai,textvariable=self.dash_ai_question)
+        ai_entry.pack(side="left",fill="x",expand=True,padx=(8,7),ipady=5)
+        ai_entry.insert(0,"코난에게 질문하거나 사건 내용을 입력하세요...")
+        ttk.Button(ai,text="➤ 전송",style="Accent.TButton",command=self.dashboard_send_ai).pack(side="right")
+        ai_entry.bind("<Return>",lambda e:self.dashboard_send_ai())
+        self.refresh_dashboard()
+
+    def dashboard_search(self):
+        q=self.dash_search.get().strip()
+        if not q:return
+        with db() as c:
+            row=c.execute("SELECT id FROM cases WHERE title LIKE ? OR debtor LIKE ? OR civil_no LIKE ? OR criminal_no LIKE ? ORDER BY id DESC LIMIT 1",
+                          tuple("%"+q+"%" for _ in range(4))).fetchone()
+        if row:
+            self.load_case(row["id"])
+        else:
+            messagebox.showinfo("검색","일치하는 사건을 찾지 못했습니다.")
+
+    def dashboard_case_select(self,event=None):
+        if not hasattr(self,"dashboard_case_tree"):return
+        sel=self.dashboard_case_tree.selection()
+        if not sel:return
+        try:self.load_case(int(sel[0]))
+        except Exception:pass
+
+    def dashboard_send_ai(self):
+        question=self.dash_ai_question.get().strip()
+        if not question or question=="코난에게 질문하거나 사건 내용을 입력하세요...":return
+        self.select_tab("chat")
+        if hasattr(self,"chat_input"):
+            self.chat_input.delete("1.0","end");self.chat_input.insert("1.0",question)
+            self.chat_input.focus_set()
+        self.dash_ai_question.set("")
+
+    def refresh_dashboard(self):
+        if not hasattr(self,"dashboard_case_tree"):return
+        for item in self.dashboard_case_tree.get_children():self.dashboard_case_tree.delete(item)
+        for item in self.due_tree.get_children():self.due_tree.delete(item)
+        with db() as c:
+            rows=c.execute("SELECT id,title,track,debtor,amount,recovered,civil_status,criminal_status,enforcement_status,next_deadline FROM cases ORDER BY id DESC LIMIT 8").fetchall()
+            today=date.today().isoformat()
+            events=c.execute("SELECT e.id,e.event_date,e.event_time,c.title,e.title,e.stage FROM events e JOIN cases c ON c.id=e.case_id WHERE e.event_date>=? ORDER BY e.event_date,e.event_time LIMIT 8",(today,)).fetchall()
+            logs=c.execute("SELECT action,target,detail,created_at FROM audit_log ORDER BY id DESC LIMIT 3").fetchall()
+            counts=c.execute("SELECT COUNT(*) FROM cases").fetchone()[0]
+            active=c.execute("SELECT COUNT(*) FROM cases WHERE COALESCE(civil_status,'') NOT LIKE '%종결%' AND COALESCE(criminal_status,'') NOT LIKE '%종결%' AND COALESCE(enforcement_status,'') NOT LIKE '%종결%'").fetchone()[0]
+            closed=c.execute("SELECT COUNT(*) FROM cases WHERE civil_status LIKE '%종결%' OR criminal_status LIKE '%종결%' OR enforcement_status LIKE '%종결%'").fetchone()[0]
+            due=c.execute("SELECT COUNT(*) FROM events WHERE event_date>=? AND event_date<=?",(today,(date.today()+timedelta(days=7)).isoformat())).fetchone()[0]
+            balance=c.execute("SELECT COALESCE(SUM(amount-recovered),0) FROM cases").fetchone()[0]
+        for row in rows:
+            status=" · ".join(x for x in (row["civil_status"],row["criminal_status"],row["enforcement_status"]) if x) or "진행 상태 미입력"
+            nxt=row["next_deadline"] or "-"
+            self.dashboard_case_tree.insert("","end",iid=str(row["id"]),values=(row["title"],row["track"] or "-",status,nxt))
+        for row in events:
+            self.due_tree.insert("","end",iid=str(row["id"]),values=(row["event_time"] or "09:00",row["title"],row["stage"] or row["title"]))
+        for k,v in [("all",counts),("active",active),("closed",closed),("due",due),("money",f"{balance:,}원")]:
+            self.stat[k].config(text=str(v))
+        for w in self.activity_list.winfo_children():w.destroy()
+        if not logs:
+            tk.Label(self.activity_list,text="아직 기록된 작업이 없습니다.",bg="#FFFFFF",fg=self.colors["muted"],font=(self.ui_font,8)).pack(anchor="w")
+        for action,target,detail,created in logs:
+            row=tk.Frame(self.activity_list,bg="#FFFFFF");row.pack(fill="x",pady=2)
+            tk.Label(row,text="●",bg="#FFFFFF",fg="#15966A",font=(self.ui_font,8)).pack(side="left",padx=(2,8))
+            tk.Label(row,text=f"{action}  ·  {target}  ·  {detail}",bg="#FFFFFF",fg=self.colors["ink"],
+                     font=(self.ui_font,8),anchor="w").pack(side="left",fill="x",expand=True)
+            tk.Label(row,text=str(created or "")[:16],bg="#FFFFFF",fg=self.colors["muted"],font=(self.ui_font,8)).pack(side="right")
 
     def refresh_tasks(self):
         if not hasattr(self,"task_tree"):return
@@ -2435,6 +2526,7 @@ return {ok:actual===v,length:(actual||"").length};"""
         if self.case_id:self.refresh_evidence();self.refresh_events()
         self.refresh_tasks()
         self.refresh_context_panel()
+        self.refresh_dashboard()
 
     def refresh_context_panel(self):
         """Refresh the persistent right-hand case snapshot without changing stored records."""
