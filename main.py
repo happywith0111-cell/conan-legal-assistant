@@ -434,6 +434,17 @@ class App(_TkBase):
                  bg="#F7F6FC",fg=c["muted"],font=(self.ui_font,9),
                  justify="left",wraplength=220)
         self.context_case_meta.pack(anchor="w",pady=(8,0))
+        tk.Label(rail,text="사건 진행 현황",bg="#FFFFFF",fg=c["ink"],
+                 font=(self.ui_font,10,"bold")).pack(anchor="w",pady=(16,6))
+        self.context_progress_text=tk.Label(rail,text="진행률 0%",bg="#FFFFFF",fg=c["blue"],
+                 font=(self.ui_font,8,"bold"))
+        self.context_progress_text.pack(anchor="e")
+        self.context_progress=ttk.Progressbar(rail,maximum=100,mode="determinate",length=240)
+        self.context_progress.pack(fill="x",pady=(2,9))
+        self.context_stage_labels=[]
+        for stage in ("내용증명","지급명령·소송","결정·판결","강제집행"):
+            lab=tk.Label(rail,text="○  "+stage,bg="#FFFFFF",fg=c["muted"],font=(self.ui_font,8))
+            lab.pack(anchor="w",pady=3);self.context_stage_labels.append(lab)
         tk.Frame(rail,bg=c["line"],height=1).pack(fill="x",pady=17)
         tk.Label(rail,text="빠른 작업",bg="#FFFFFF",fg=c["ink"],
                  font=(self.ui_font,11,"bold")).pack(anchor="w",pady=(0,8))
@@ -2535,6 +2546,10 @@ return {ok:actual===v,length:(actual||"").length};"""
         if not self.case_id:
             self.context_case_title.config(text="사건을 선택해 주세요")
             self.context_case_meta.config(text="사건 관리에서 사건을 선택하면\n핵심 정보가 여기에 표시됩니다.")
+            self.context_progress["value"]=0
+            self.context_progress_text.config(text="진행률 0%")
+            for lab,stage in zip(self.context_stage_labels,("내용증명","지급명령·소송","결정·판결","강제집행")):
+                lab.config(text="○  "+stage,fg=self.colors["muted"])
             return
         with db() as c:
             r=c.execute("SELECT title,track,debtor,amount,recovered,civil_status,criminal_status,enforcement_status FROM cases WHERE id=?",(self.case_id,)).fetchone()
@@ -2547,6 +2562,16 @@ return {ok:actual===v,length:(actual||"").length};"""
         meta=f"사건 번호  #{self.case_id}\n진행 유형  {r['track'] or '미분류'}\n상대방  {r['debtor'] or '미입력'}\n미회수 잔액  {balance:,}원\n상태  {status}"
         self.context_case_title.config(text=r["title"] or "제목 없는 사건")
         self.context_case_meta.config(text=meta)
+        states=(r["civil_status"] or "")+" "+(r["criminal_status"] or "")+" "+(r["enforcement_status"] or "")
+        completed=sum(1 for word in ("내용증명","지급명령","소송","판결","집행") if word in states)
+        progress=min(100,completed*20)
+        self.context_progress["value"]=progress
+        self.context_progress_text.config(text=f"진행률 {progress}%")
+        stages=("내용증명","지급명령·소송","결정·판결","강제집행")
+        for idx,(lab,stage) in enumerate(zip(self.context_stage_labels,stages)):
+            done=(idx+1)*20<=progress
+            lab.config(text=("✓  " if done else "○  ")+stage,
+                       fg=self.colors["green"] if done else self.colors["muted"])
 
     def backup(self):
         p=filedialog.asksaveasfilename(defaultextension=".zip",initialfile="AC_LEGAL_BACKUP.zip",filetypes=[("ZIP","*.zip")])
