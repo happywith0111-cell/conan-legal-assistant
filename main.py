@@ -14,7 +14,7 @@ except Exception:
     DND_FILES = None
     _DND_AVAILABLE = False
 
-APP_VERSION = "2.4.18"
+APP_VERSION = "2.4.19"
 BASE=Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
 # Installed builds keep user records outside the replaceable application directory.
 if getattr(sys, "frozen", False):
@@ -329,9 +329,10 @@ class App(_TkBase):
                 tkfont.nametofont(name).configure(family=self.ui_font,size=10)
             tkfont.nametofont("TkHeadingFont").configure(family=self.ui_font,size=11,weight="bold")
         except Exception: self.ui_font="Malgun Gothic"
-        self.colors={"canvas":"#F5F6FB","surface":"#FFFFFF","sidebar":"#111827","ink":"#20243A",
-                     "muted":"#737B8F","line":"#E5E7EF","blue":"#7652E8","blue_dark":"#603BCB",
-                     "blue_soft":"#F0EBFF","green":"#18A979","warning":"#E5A13A"}
+        self.colors={"canvas":"#F3F0E8","surface":"#FFFEFA","sidebar":"#0B1220","ink":"#182235",
+                     "muted":"#697386","line":"#D9D2C3","blue":"#B89555","blue_dark":"#92713B",
+                     "blue_soft":"#F1E8D6","green":"#23866B","warning":"#C58A3A",
+                     "navy":"#101A2B","navy2":"#17243A","gold":"#C7A66A","ivory":"#F7F4EC"}
         c=self.colors
         self.configure(bg=c["canvas"])
         s.configure("TFrame",background=c["surface"])
@@ -343,6 +344,9 @@ class App(_TkBase):
                     foreground="#34384B",bordercolor=c["line"],lightcolor="#FFFFFF",darkcolor="#FFFFFF",relief="flat")
         s.map("TButton",background=[("active",c["blue_soft"]),("pressed",c["blue_dark"])],
               foreground=[("disabled","#A7AABB"),("active",c["blue"])],bordercolor=[("focus",c["blue"])])
+        s.configure("Rail.TButton",font=(self.ui_font,9,"bold"),padding=(12,10),
+                    background="#1B2940",foreground="#F7F4EC",bordercolor="#34445C",relief="flat")
+        s.map("Rail.TButton",background=[("active","#263852")],foreground=[("active","#D7B879")])
         s.configure("Accent.TButton",font=(self.ui_font,10,"bold"),padding=(16,10),
                     background=c["blue"],foreground="#FFFFFF",bordercolor=c["blue"],relief="flat")
         s.map("Accent.TButton",background=[("active",c["blue_dark"]),("pressed",c["blue_dark"])],
@@ -374,18 +378,18 @@ class App(_TkBase):
     def build(self):
         """Modern workspace shell with a quiet header, compact navigation and clear content canvas."""
         c=self.colors
-        h=tk.Frame(self,bg="#FFFFFF",padx=26,pady=12,highlightthickness=1,highlightbackground=c["line"])
+        h=tk.Frame(self,bg="#101A2B",padx=26,pady=12,highlightthickness=1,highlightbackground="#C7A66A")
         h.pack(fill="x")
-        brand=tk.Frame(h,bg="#FFFFFF");brand.pack(side="left",fill="y")
+        brand=tk.Frame(h,bg="#101A2B");brand.pack(side="left",fill="y")
         try:
             self.brand_icon=tk.PhotoImage(file=str(BASE / "conan_app_icon.png"))
-            tk.Label(brand,image=self.brand_icon,bg="#FFFFFF").pack(side="left",padx=(0,10))
+            tk.Label(brand,image=self.brand_icon,bg="#101A2B").pack(side="left",padx=(0,10))
         except Exception:
             self.brand_icon=None
-        tk.Label(brand,text="법률친구 코난",bg="#FFFFFF",fg="#20243A",font=(self.ui_font,19,"bold")).pack(anchor="w")
-        tk.Label(brand,text="LEGAL WORKSPACE  /  사건과 문서를 한곳에서",bg="#FFFFFF",fg=c["muted"],font=(self.ui_font,9)).pack(anchor="w",pady=(3,0))
-        actions=tk.Frame(h,bg="#FFFFFF");actions.pack(side="right")
-        tk.Label(actions,text=f"●  {self.username}",bg="#FFFFFF",fg="#626A7D",font=(self.ui_font,9,"bold")).pack(side="right",padx=(12,2),pady=8)
+        tk.Label(brand,text="법률친구 코난",bg="#101A2B",fg="#F7F4EC",font=(self.ui_font,19,"bold")).pack(anchor="w")
+        tk.Label(brand,text="LEGAL WORKSPACE  /  사건과 문서를 한곳에서",bg="#101A2B",fg="#B8C1D1",font=(self.ui_font,9)).pack(anchor="w",pady=(3,0))
+        actions=tk.Frame(h,bg="#101A2B");actions.pack(side="right")
+        tk.Label(actions,text=f"●  {self.username}",bg="#101A2B",fg="#E5D7B8",font=(self.ui_font,9,"bold")).pack(side="right",padx=(12,2),pady=8)
         ttk.Button(actions,text="활동 기록",command=self.show_audit_log).pack(side="right",padx=3)
         ttk.Button(actions,text="잠금",command=self.lock_app).pack(side="right",padx=3)
         ttk.Button(actions,text="비밀번호",command=self.change_password).pack(side="right",padx=3)
@@ -394,9 +398,9 @@ class App(_TkBase):
         ttk.Button(actions,text="데이터 폴더",command=lambda:open_path(DATA)).pack(side="right",padx=3)
         ttk.Button(actions,text="업데이트",command=self.check_for_updates).pack(side="right",padx=3)
         shell=tk.Frame(self,bg=c["canvas"]);shell.pack(fill="both",expand=True)
-        sidebar=tk.Frame(shell,bg="#111827",width=238,padx=14,pady=22)
+        sidebar=tk.Frame(shell,bg="#0B1220",width=238,padx=14,pady=22)
         sidebar.pack(side="left",fill="y");sidebar.pack_propagate(False)
-        tk.Label(sidebar,text="CONAN WORKSPACE",bg="#111827",fg="#9AA4B7",
+        tk.Label(sidebar,text="CONAN WORKSPACE",bg="#0B1220",fg="#9AA4B7",
                  font=(self.ui_font,8,"bold")).pack(anchor="w",padx=11,pady=(3,15))
         self.workspace_buttons={}
         groups=[
@@ -409,22 +413,22 @@ class App(_TkBase):
         icons={"home":"⌂","casework":"▣","documents":"▤","recovery":"₩","assistant":"✦"}
         for key,label,subtitle,items in groups:
             btn=tk.Button(sidebar,text=icons[key]+"   "+label,anchor="w",padx=14,pady=13,bd=0,
-                relief="flat",bg="#111827",fg="#D8DEEA",activebackground="#5B3BC4",
+                relief="flat",bg="#0B1220",fg="#D8DEEA",activebackground="#B89555",
                 activeforeground="#FFFFFF",font=(self.ui_font,10,"bold"),
                 command=lambda k=key:self.select_workspace(k))
             btn.pack(fill="x",pady=3);self.workspace_buttons[key]=btn
-        foot=tk.Frame(sidebar,bg="#101827");foot.pack(side="bottom",fill="x",pady=10)
-        tk.Label(foot,text="CONAN AI  ·  LEGAL DESK",bg="#111827",fg="#9AA4B7",
+        foot=tk.Frame(sidebar,bg="#101A2B");foot.pack(side="bottom",fill="x",pady=10)
+        tk.Label(foot,text="CONAN AI  ·  LEGAL DESK",bg="#0B1220",fg="#9AA4B7",
                  font=(self.ui_font,7,"bold")).pack(anchor="w",padx=10)
         # Right context rail: persistent case snapshot and one-click work shortcuts.
-        rail=tk.Frame(shell,bg="#FFFFFF",width=300,padx=18,pady=20,
+        rail=tk.Frame(shell,bg="#101A2B",width=300,padx=18,pady=20,
                       highlightthickness=1,highlightbackground=c["line"])
         rail.pack(side="right",fill="y");rail.pack_propagate(False)
-        tk.Label(rail,text="CASE DESK",bg="#FFFFFF",fg=c["muted"],
+        tk.Label(rail,text="CASE DESK",bg="#101A2B",fg="#C1CAD8",
                  font=(self.ui_font,8,"bold")).pack(anchor="w")
-        tk.Label(rail,text="선택 사건",bg="#FFFFFF",fg=c["ink"],
+        tk.Label(rail,text="선택 사건",bg="#101A2B",fg="#F7F4EC",
                  font=(self.ui_font,16,"bold")).pack(anchor="w",pady=(5,14))
-        case_card=tk.Frame(rail,bg="#F7F6FC",padx=13,pady=13,highlightthickness=1,highlightbackground=c["line"])
+        case_card=tk.Frame(rail,bg="#1B2940",padx=13,pady=13,highlightthickness=1,highlightbackground=c["line"])
         case_card.pack(fill="x")
         self.context_case_title=tk.Label(case_card,text="사건을 선택해 주세요",
                  bg="#F7F6FC",fg=c["ink"],font=(self.ui_font,11,"bold"),
@@ -434,31 +438,31 @@ class App(_TkBase):
                  bg="#F7F6FC",fg=c["muted"],font=(self.ui_font,9),
                  justify="left",wraplength=220)
         self.context_case_meta.pack(anchor="w",pady=(8,0))
-        tk.Label(rail,text="사건 진행 현황",bg="#FFFFFF",fg=c["ink"],
+        tk.Label(rail,text="사건 진행 현황",bg="#101A2B",fg=c["ink"],
                  font=(self.ui_font,10,"bold")).pack(anchor="w",pady=(16,6))
-        self.context_progress_text=tk.Label(rail,text="진행률 0%",bg="#FFFFFF",fg=c["blue"],
+        self.context_progress_text=tk.Label(rail,text="진행률 0%",bg="#101A2B",fg="#D7B879",
                  font=(self.ui_font,8,"bold"))
         self.context_progress_text.pack(anchor="e")
         self.context_progress=ttk.Progressbar(rail,maximum=100,mode="determinate",length=240)
         self.context_progress.pack(fill="x",pady=(2,9))
         self.context_stage_labels=[]
         for stage in ("내용증명","지급명령·소송","결정·판결","강제집행"):
-            lab=tk.Label(rail,text="○  "+stage,bg="#FFFFFF",fg=c["muted"],font=(self.ui_font,8))
+            lab=tk.Label(rail,text="○  "+stage,bg="#101A2B",fg=c["muted"],font=(self.ui_font,8))
             lab.pack(anchor="w",pady=3);self.context_stage_labels.append(lab)
         tk.Frame(rail,bg=c["line"],height=1).pack(fill="x",pady=17)
-        tk.Label(rail,text="빠른 작업",bg="#FFFFFF",fg=c["ink"],
+        tk.Label(rail,text="빠른 작업",bg="#101A2B",fg=c["ink"],
                  font=(self.ui_font,11,"bold")).pack(anchor="w",pady=(0,8))
         for label,key in [("사건 등록·관리","cases"),("증거·OCR 자료","evidence"),
                           ("소장·전자소송","pleading"),("판결문 분석","judgment"),
                           ("코난 AI와 대화","chat"),("일정·알림","calendar")]:
-            ttk.Button(rail,text=label,command=lambda k=key:self.select_tab(k)).pack(fill="x",pady=3)
+            ttk.Button(rail,text=label,command=lambda k=key:self.select_tab(k),style="Rail.TButton").pack(fill="x",pady=3)
         tk.Frame(rail,bg=c["line"],height=1).pack(fill="x",pady=17)
-        tk.Label(rail,text="CONAN AI",bg="#FFFFFF",fg=c["blue"],
+        tk.Label(rail,text="CONAN AI",bg="#101A2B",fg=c["blue"],
                  font=(self.ui_font,9,"bold")).pack(anchor="w")
         tk.Label(rail,text="사건 기록과 증거를 한곳에서\n관리하는 로컬 법률 워크스페이스",
-                 bg="#FFFFFF",fg=c["muted"],font=(self.ui_font,8),
+                 bg="#101A2B",fg=c["muted"],font=(self.ui_font,8),
                  justify="left").pack(anchor="w",pady=(5,0))
-        content=tk.Frame(shell,bg="#F5F6FB",padx=12,pady=12)
+        content=tk.Frame(shell,bg="#F3F0E8",padx=16,pady=16)
         content.pack(side="left",fill="both",expand=True)
         self.nb=ttk.Notebook(content,style="Hidden.TNotebook");self.nb.pack(fill="both",expand=True)
         self.tabs={};self.group_notebooks={}
@@ -563,7 +567,7 @@ class App(_TkBase):
         # Five feature launch tiles
         tiles=tk.Frame(f,bg=c["canvas"]);tiles.pack(fill="x",pady=(0,13))
         tile_data=[
-            ("⚖","법률","사건·소송·서면","cases","#7652E8"),
+            ("⚖","법률","사건·소송·서면","cases","#B89555"),
             ("▣","증거 분석","OCR·판결문·자료","evidence","#3276D9"),
             ("✎","문서 작성","소장·신청서","pleading","#15966A"),
             ("▦","일정 관리","기일·알림","calendar","#D88B2E"),
@@ -617,12 +621,12 @@ class App(_TkBase):
         ttk.Button(ah,text="활동 기록 더보기  ›",command=self.show_audit_log).pack(side="right")
         self.activity_list=tk.Frame(activity,bg="#FFFFFF");self.activity_list.pack(fill="x",pady=(5,0))
         # AI assistance bar
-        ai=tk.Frame(f,bg="#17233A",padx=15,pady=12,highlightthickness=1,highlightbackground="#344767")
+        ai=tk.Frame(f,bg="#101A2B",padx=15,pady=12,highlightthickness=1,highlightbackground="#C7A66A")
         ai.pack(fill="x")
-        ai_left=tk.Frame(ai,bg="#17233A");ai_left.pack(side="left",fill="y",padx=(0,12))
-        tk.Label(ai_left,text="✦  AI 법률대리인 (코난)",bg="#17233A",fg="#FFFFFF",
+        ai_left=tk.Frame(ai,bg="#101A2B");ai_left.pack(side="left",fill="y",padx=(0,12))
+        tk.Label(ai_left,text="✦  AI 법률대리인 (코난)",bg="#101A2B",fg="#FFFFFF",
                  font=(self.ui_font,10,"bold")).pack(anchor="w")
-        tk.Label(ai_left,text="사건 분석 · 소송 전략 · 서류 작성 · 절차 안내",bg="#17233A",
+        tk.Label(ai_left,text="사건 분석 · 소송 전략 · 서류 작성 · 절차 안내",bg="#101A2B",
                  fg="#B9C7DE",font=(self.ui_font,8)).pack(anchor="w",pady=(3,0))
         self.dash_ai_question=tk.StringVar()
         ai_entry=ttk.Entry(ai,textvariable=self.dash_ai_question)
