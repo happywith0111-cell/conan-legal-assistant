@@ -28,7 +28,11 @@ echo [3/5] Cleaning previous build...
 if exist build rmdir /s /q build
 if exist dist rmdir /s /q dist
 
-echo [4/5] Generating branded application icon...\npython generate_brand_icon.py\nif errorlevel 1 goto :fail\n\necho [5/5] Building Conan application...
+echo [4/5] Generating branded application icon...
+python generate_brand_icon.py
+if errorlevel 1 goto :fail
+
+echo [5/5] Building Conan application...
 
 python -m PyInstaller --noconfirm --clean --windowed --onedir --name "법률친구 코난" --icon "conan_app_icon.ico" --add-data "conan_app_icon.ico;." --add-data "conan_app_icon.png;." --add-data "update_config.json;." --hidden-import tkinterdnd2 --hidden-import fitz --collect-all pymupdf --collect-all openai --collect-all selenium main.py
 
@@ -39,7 +43,7 @@ if exist vendor\tesseract (
     xcopy /e /i /y vendor\tesseract "dist\법률친구 코난\tesseract" >nul
 )
 
-echo [5/5] Build completed successfully.
+echo Build completed successfully.
 echo Output: dist\법률친구 코난\법률친구 코난.exe
 
 if /i not "%GITHUB_ACTIONS%"=="true" (
