@@ -551,13 +551,13 @@ class App(_TkBase):
         f=self.tabs["dash"]; c=self.colors
         f.configure(style="TFrame")
         # Greeting and global search
-        top=tk.Frame(f,bg=c["surface"]);top.pack(fill="x",pady=(0,14))
-        greeting=tk.Frame(top,bg=c["surface"]);greeting.pack(side="left",fill="both",expand=True)
+        top=tk.Frame(f,bg="#101A2B",padx=20,pady=17,highlightthickness=1,highlightbackground="#C7A66A");top.pack(fill="x",pady=(0,14))
+        greeting=tk.Frame(top,bg="#101A2B");greeting.pack(side="left",fill="both",expand=True)
         tk.Label(greeting,text="안녕하세요, 대표님. 법률친구 코난이 함께합니다.",
-                 bg=c["surface"],fg=c["ink"],font=(self.ui_font,19,"bold")).pack(anchor="w")
+                 bg="#101A2B",fg="#F7F4EC",font=(self.ui_font,19,"bold")).pack(anchor="w")
         tk.Label(greeting,text="사건 등록부터 소송 진행, 판결·집행까지 한곳에서 관리하세요.",
-                 bg=c["surface"],fg=c["muted"],font=(self.ui_font,9)).pack(anchor="w",pady=(5,0))
-        search=tk.Frame(top,bg="#F4F5FA",padx=12,pady=8,highlightthickness=1,highlightbackground=c["line"])
+                 bg="#101A2B",fg="#D7B879",font=(self.ui_font,9)).pack(anchor="w",pady=(5,0))
+        search=tk.Frame(top,bg="#1B2940",padx=12,pady=8,highlightthickness=1,highlightbackground="#D9D2C3")
         search.pack(side="right",padx=(12,0))
         self.dash_search=tk.StringVar()
         se=ttk.Entry(search,textvariable=self.dash_search,width=29)
@@ -573,7 +573,7 @@ class App(_TkBase):
             ("▦","일정 관리","기일·알림","calendar","#D88B2E"),
             ("₩","채권 회수","변제·잔액 관리","payments","#C45C83")]
         for icon,title,sub,key,color in tile_data:
-            card=tk.Frame(tiles,bg="#FFFFFF",padx=12,pady=11,highlightthickness=1,highlightbackground=c["line"])
+            card=tk.Frame(tiles,bg="#FFFEFA",padx=12,pady=11,highlightthickness=1,highlightbackground=c["line"])
             card.pack(side="left",fill="both",expand=True,padx=(0,7))
             tk.Label(card,text=icon,bg="#FFFFFF",fg=color,font=(self.ui_font,18,"bold")).pack(anchor="w")
             tk.Label(card,text=title,bg="#FFFFFF",fg=c["ink"],font=(self.ui_font,10,"bold")).pack(anchor="w",pady=(4,0))
