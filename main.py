@@ -14,7 +14,7 @@ except Exception:
     DND_FILES = None
     _DND_AVAILABLE = False
 
-APP_VERSION = "2.4.20"
+APP_VERSION = "2.5.0"
 BASE=Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
 # Installed builds keep user records outside the replaceable application directory.
 if getattr(sys, "frozen", False):
@@ -371,7 +371,13 @@ class App(_TkBase):
                     fieldbackground="#FFFEFA",foreground="#263247",bordercolor=c["line"],borderwidth=0)
         s.configure("Treeview.Heading",font=(self.ui_font,9,"bold"),background="#E9E3D6",
                     foreground="#66583E",padding=(10,11),relief="flat")
-        s.map("Treeview",background=[("selected",c["blue_soft"])],foreground=[("selected","#FFFFFF")])
+        s.map("Treeview",background=[("selected","#E8D8B8")],foreground=[("selected","#182235")])
+        s.configure("Nav.TButton",font=(self.ui_font,9,"bold"),padding=(12,10),
+                    background="#152238",foreground="#D8DEEA",borderwidth=0,relief="flat")
+        s.map("Nav.TButton",background=[("active","#243650")],foreground=[("active","#F7F4EC")])
+        s.configure("NavActive.TButton",font=(self.ui_font,9,"bold"),padding=(12,10),
+                    background="#C7A66A",foreground="#101A2B",borderwidth=0,relief="flat")
+        s.map("NavActive.TButton",background=[("active","#D7B879")],foreground=[("active","#101A2B")])
         s.configure("Vertical.TScrollbar",background="#D8CDBA",troughcolor=c["canvas"],
                     bordercolor=c["canvas"],arrowsize=12)
         s.layout("Hidden.TNotebook.Tab",[])
@@ -403,6 +409,7 @@ class App(_TkBase):
         tk.Label(sidebar,text="CONAN  /  LEGAL DESK",bg="#0B1220",fg="#D7B879",
                  font=(self.ui_font,8,"bold")).pack(anchor="w",padx=11,pady=(3,15))
         self.workspace_buttons={}
+        self.subworkspace_buttons={}
         groups=[
             ("home","업무 홈","핵심 현황과 오늘의 일정", [("dash","대시보드")]),
             ("casework","사건 관리","사건 등록부터 형사·민사·집행 진행까지", [("cases","사건 등록·관리"),("workflow","사건 진행 로드맵"),("calendar","일정·알림")]),
@@ -410,13 +417,23 @@ class App(_TkBase):
             ("recovery","채권 회수","변제 내역과 회수금액·이자 계산", [("payments","채권·변제 원장"),("calc","채권계산")]),
             ("assistant","코난 AI 비서","자료 첨부와 대화형 사건 검토", [("chat","코난과 대화")])
         ]
+        self.workspace_default_tabs={g[0]:g[3][0][0] for g in groups}
         icons={"home":"⌂","casework":"▣","documents":"▤","recovery":"₩","assistant":"✦"}
         for key,label,subtitle,items in groups:
-            btn=tk.Button(sidebar,text=icons[key]+"   "+label,anchor="w",padx=14,pady=13,bd=0,
-                relief="flat",bg="#0B1220",fg="#D8DEEA",activebackground="#B89555",
-                activeforeground="#FFFFFF",font=(self.ui_font,10,"bold"),
+            btn=tk.Button(sidebar,text=icons[key]+"   "+label,anchor="w",padx=14,pady=11,bd=0,
+                relief="flat",bg="#101A2B",fg="#E5D7B8",activebackground="#243650",
+                activeforeground="#F7F4EC",font=(self.ui_font,10,"bold"),
                 command=lambda k=key:self.select_workspace(k))
-            btn.pack(fill="x",pady=3);self.workspace_buttons[key]=btn
+            btn.pack(fill="x",pady=(7,2));self.workspace_buttons[key]=btn
+            subbox=tk.Frame(sidebar,bg="#0B1220")
+            subbox.pack(fill="x",padx=(12,0),pady=(0,3))
+            for item_key,item_label in items:
+                sub=tk.Button(subbox,text="  ·  "+item_label,anchor="w",padx=10,pady=6,bd=0,
+                    relief="flat",bg="#0B1220",fg="#AEB9CB",activebackground="#243650",
+                    activeforeground="#F7F4EC",font=(self.ui_font,9),
+                    command=lambda k=item_key:self.select_tab(k))
+                sub.pack(fill="x",pady=1)
+                self.subworkspace_buttons[item_key]=sub
         foot=tk.Frame(sidebar,bg="#101A2B");foot.pack(side="bottom",fill="x",pady=10)
         tk.Label(foot,text="CONAN AI  ·  LEGAL DESK",bg="#0B1220",fg="#9AA4B7",
                  font=(self.ui_font,7,"bold")).pack(anchor="w",padx=10)
@@ -450,7 +467,7 @@ class App(_TkBase):
             lab=tk.Label(rail,text="○  "+stage,bg="#101A2B",fg="#C8C2B5",font=(self.ui_font,8))
             lab.pack(anchor="w",pady=3);self.context_stage_labels.append(lab)
         tk.Frame(rail,bg=c["line"],height=1).pack(fill="x",pady=17)
-        tk.Label(rail,text="빠른 작업",bg="#101A2B",fg=c["ink"],
+        tk.Label(rail,text="빠른 작업",bg="#101A2B",fg="#F7F4EC",
                  font=(self.ui_font,11,"bold")).pack(anchor="w",pady=(0,8))
         for label,key in [("사건 등록·관리","cases"),("증거·OCR 자료","evidence"),
                           ("소장·전자소송","pleading"),("판결문 분석","judgment"),
@@ -519,22 +536,31 @@ class App(_TkBase):
             pass
         return "break"
 
+    def _refresh_navigation(self, active_group, active_tab):
+        for group,btn in self.workspace_buttons.items():
+            btn.configure(bg="#C7A66A" if group==active_group else "#101A2B",
+                          fg="#101A2B" if group==active_group else "#E5D7B8")
+        for tab,btn in self.subworkspace_buttons.items():
+            selected=(tab==active_tab)
+            btn.configure(bg="#243650" if selected else "#0B1220",
+                          fg="#F7F4EC" if selected else "#AEB9CB",
+                          font=(self.ui_font,9,"bold" if selected else "normal"))
+
     def select_workspace(self,key):
-        for k,btn in self.workspace_buttons.items():
-            active=(k==key)
-            btn.configure(bg="#7652E8" if active else "#1C2334",
-                          fg="#101A2B" if active else "#E7E1D5")
-        groups={"home":"dash","casework":"cases","documents":"judgment","recovery":"payments","assistant":"chat"}
-        self.nb.select(self.tabs[groups[key]].master.master)
-        self.group_notebooks[key].select(self.tabs[groups[key]])
+        if key not in self.group_notebooks:
+            return
+        tab=self.workspace_default_tabs[key]
+        self._refresh_navigation(key,tab)
+        self.nb.select(self.tabs[tab].master.master)
+        self.group_notebooks[key].select(self.tabs[tab])
 
     def select_tab(self, key):
         """Select a workspace and its nested tool tab by stable internal key."""
         group=self.tab_groups.get(key)
         if not group or key not in self.tabs:
             return
-        page=self.group_notebooks[group].master
-        self.select_workspace(group)
+        self._refresh_navigation(group,key)
+        self.nb.select(self.tabs[key].master.master)
         self.group_notebooks[group].select(self.tabs[key])
     def check_for_updates(self):
         from update_manager import check_and_stage_update
@@ -568,7 +594,7 @@ class App(_TkBase):
         tiles=tk.Frame(f,bg=c["canvas"]);tiles.pack(fill="x",pady=(0,13))
         tile_data=[
             ("⚖","법률","사건·소송·서면","cases","#B89555"),
-            ("▣","증거 분석","OCR·판결문·자료","evidence","#3276D9"),
+            ("▣","증거 분석","OCR·판결문·자료","evidence","#92713B"),
             ("✎","문서 작성","소장·신청서","pleading","#15966A"),
             ("▦","일정 관리","기일·알림","calendar","#D88B2E"),
             ("₩","채권 회수","변제·잔액 관리","payments","#C45C83")]
@@ -581,8 +607,8 @@ class App(_TkBase):
             card.bind("<Button-1>",lambda e,k=key:self.select_tab(k))
         # Overview metrics
         stats=tk.Frame(f,bg=c["canvas"]);stats.pack(fill="x",pady=(0,13));self.stat={}
-        metrics=[("all","전체 사건","▣","#315EFB"),("active","진행 중","◷","#15966A"),
-                 ("closed","종결","✓","#8B6CE2"),("due","다가오는 일정","▦","#D88B2E"),
+        metrics=[("all","전체 사건","▣","#92713B"),("active","진행 중","◷","#15966A"),
+                 ("closed","종결","✓","#92713B"),("due","다가오는 일정","▦","#D88B2E"),
                  ("money","미회수 잔액","₩","#C45C83")]
         for key,label,ico,color in metrics:
             card=tk.Frame(stats,bg="#FFFFFF",padx=13,pady=10,highlightthickness=1,highlightbackground=c["line"])
@@ -1737,7 +1763,7 @@ return {ok:actual===v,length:(actual||"").length};"""
         # and use balanced margins so narrow windows do not squeeze text to the edge.
         self.chat_view.tag_configure("user_label",foreground="#9A783F",font=(self.ui_font,9,"bold"),justify="left",lmargin1=18,lmargin2=18,rmargin=18,spacing1=14,spacing3=4)
         self.chat_view.tag_configure("user_bubble",foreground="#3C3428",background="#F1E8D6",font=(self.ui_font,11),justify="left",lmargin1=18,lmargin2=18,rmargin=18,spacing1=4,spacing3=16)
-        self.chat_view.tag_configure("assistant_label",foreground="#7652E8",font=(self.ui_font,9,"bold"),justify="left",lmargin1=18,lmargin2=18,rmargin=18,spacing1=14,spacing3=4)
+        self.chat_view.tag_configure("assistant_label",foreground="#C7A66A",font=(self.ui_font,9,"bold"),justify="left",lmargin1=18,lmargin2=18,rmargin=18,spacing1=14,spacing3=4)
         self.chat_view.tag_configure("assistant_bubble",foreground="#263247",background="#F4F0E7",font=(self.ui_font,11),justify="left",lmargin1=18,lmargin2=18,rmargin=18,spacing1=4,spacing3=16)
         # Dedicated scroll container: keep the message history scrollable without
         # stealing wheel events from the input box or the rest of the workspace.
@@ -1766,7 +1792,7 @@ return {ok:actual===v,length:(actual||"").length};"""
         self.chat_send_button.pack(fill="x",pady=(0,4))
         ttk.Button(actions,text="대화 초기화",command=self.chat_clear).pack(fill="x")
         self.chat_attachment_label=tk.StringVar(value="첨부된 파일 없음")
-        ttk.Label(f,textvariable=self.chat_attachment_label,foreground="#315EFB",wraplength=1000).pack(anchor="w",pady=(5,0))
+        ttk.Label(f,textvariable=self.chat_attachment_label,foreground="#92713B",wraplength=1000).pack(anchor="w",pady=(5,0))
         if _DND_AVAILABLE:
             for widget in (self.chat_input,self.chat_view):
                 widget.drop_target_register(DND_FILES)
@@ -1891,7 +1917,7 @@ return {ok:actual===v,length:(actual||"").length};"""
         shell.pack(fill="both",expand=True)
         shell.create_polygon(8,8,146,8,151,13,151,53,146,58,8,58,3,53,3,13,
                              smooth=True,fill="#182B4B",outline="#182B4B")
-        shell.create_oval(10,11,56,57,fill="#315EFB",outline="#6F94FF",width=1)
+        shell.create_oval(10,11,56,57,fill="#92713B",outline="#6F94FF",width=1)
         shell.create_text(33,34,text="✦",fill="#FFFFFF",font=(self.ui_font,21,"bold"))
         shell.create_text(94,27,text="코난 AI",fill="#FFFFFF",font=(self.ui_font,11,"bold"))
         shell.create_text(94,43,text="법률 비서",fill="#B9C9E8",font=(self.ui_font,8))
